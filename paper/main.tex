@@ -1,0 +1,149 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+\emergencystretch=2em
+\renewcommand{\_}{\textunderscore\allowbreak}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Ent}{\mathrm{Ent}}
+\newcommand{\DKL}{D_{\mathrm{KL}}}
+\newcommand{\ind}{\mathbf{1}}
+
+\title{A Gross Log-Sobolev Cut Inequality and Uniform Logarithmic Fourier Entropy--Influence for Low-Certificate Functions and Width-$w$ DNFs}
+\author{Gemini Neon (xhigh) and Alex (asystemoffields)}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish a self-contained coordinate-cut framework for Fourier entropy on the Boolean hypercube $\{-1,1\}^n$ and derive uniform Fourier entropy--influence (FEI) inequalities for low-certificate functions, width-$w$ signed DNFs/CNFs, and bounded-degree $\F_2$-polynomials. First, proving Gross's log-Sobolev inequality $\Ent(v^2) \le 2 I(v)$ and exact hypercube edge isoperimetry $2\eta(p) \le (\ln 2)I(f)$ from scratch, we obtain the universal coordinate-cut inequality $\Delta(F; X, Y) \le \frac{5}{2}I(F)$ and random-restriction entropy reduction $H(f) \le \frac{5}{2}L\,I(f) + 2^L \E_{\rho \sim \mathcal{R}_{2^{-L}}}[H(f_\rho)]$. Second, pairing this reduction with a sharpened negative-depth decision-tree entropy bound ($< 10.25\,\E[\ind\{T(x)=-1\}\,\mathrm{depth}_T(x)]$) and canonical decision-tree boundary injections, we prove that every width-$\le w$ signed DNF or CNF—and more generally every Boolean function $f : \{-1,1\}^n \to \{-1,1\}$ with $\min(C_0(f), C_1(f)) \le w$—satisfies
+\[
+  H(f) \;\le\; \left(\frac{5}{2}\lceil\log_2(4w)\rceil + 17\right)I(f),
+\]
+uniformly across all $n, w \ge 1$ with no size, overlap, monotonicity, or influence lower-bound assumptions (including the rare-activation regime $I(f) \to 0$). Third, via an elementary $\F_2$-ANF Schwartz--Zippel lemma and Shannon subadditivity, we prove $H((-1)^P) \le ((w-1)\ln 2 + 1)I((-1)^P)$ for all $\deg_{\F_2}(P) \le w$, with sharp constant $2\ln 2$ for quadratics and $8\ln 2 - 3\ln 3 < 2.25$ for cubics. All results are completely formalized in Lean~4 (\texttt{v4.33.1}) with zero external hypotheses and standard axioms only.
+\end{abstract}
+
+\section{Introduction and Conventions}
+
+Equip $\{-1,1\}^n$ with the uniform probability measure. For $f : \{-1,1\}^n \to \R$:
+\begin{itemize}[nosep]
+  \item Walsh--Fourier coefficients: $\hat f(S) = \E[f\chi_S]$, coordinate derivatives $D_i f(x) = \frac{1}{2}(f(x) - f(x^{\oplus i}))$, and total influence $I(f) = \sum_{i=1}^n \E[(D_i f)^2] = \sum_S |S|\hat f(S)^2$.
+  \item Entropy (in nats): $\eta(u) := -u\ln u$ for $u \in [0, 1]$, $h_e(t) := \eta(t) + \eta(1-t)$, $\Ent(v^2) := \E[v^2\ln v^2] - \E[v^2]\ln\E[v^2]$, and $H(f) := \sum_{S \subseteq [n]} \eta(\hat f(S)^2)$ for Boolean $f : \{-1,1\}^n \to \{-1,1\}$.
+  \item Certificate complexity: $C_0(f)$ (resp.\ $C_1(f)$) is the maximum over all $x$ with $f(x) = -1$ (resp.\ $f(x) = +1$) of the minimum number of coordinates needed to certify the value of $f(x)$. Every width-$\le w$ DNF satisfies $C_1(f) \le w$ (or $C_0(f) \le w$ depending on sign convention).
+\end{itemize}
+
+\section{Gross Log-Sobolev Cut and Random-Restriction Reduction}
+
+\emph{Conceptual roadmap.} Tensorizing the one-bit Gross log-Sobolev inequality gives $\Ent(v^2) \le 2I(v)$ and exact edge isoperimetry $2\eta(p) \le (\ln 2)I(f)$. For any bipartition $[n] = X \sqcup Y$, decomposing the Fourier weights along $X$-blocks and applying Gross's LSI to the block-$L^2$ amplitude bounds the mutual Fourier-entropy defect $\Delta(F; X, Y) := H(F) - \E_{x \in \{-1,1\}^X}[H(F_{x,\cdot})] - \E_{y \in \{-1,1\}^Y}[H(F_{\cdot,y})]$ by $\frac{5}{2}I(F)$. Iterating $L$ independent random half-cuts yields the universal random-restriction reduction.
+
+\begin{theorem}[Gross LSI, Coordinate-Cut Bound, and Random-Restriction Reduction]\label{thm:gross-cut}
+For every $n \ge 1$ and every $v : \{-1,1\}^n \to \R$ and Boolean $f : \{-1,1\}^n \to \{-1,1\}$:
+\begin{enumerate}[nosep,label=(\roman*)]
+  \item \emph{Gross LSI and edge isoperimetry:} $\Ent(v^2) \le 2 I(v)$, and with $p = \Pr[f = -1]$, $2\eta(p) \le (\ln 2)\,I(f)$.
+  \item \emph{Universal coordinate-cut bound:} For every subset $A \subseteq [n]$,
+  \[
+    H(f) \;\le\; \frac{5}{2}\,I(f) + \E_{z \in \{-1,1\}^{A^c}}[H(f|_{A, z})] + \E_{z \in \{-1,1\}^A}[H(f|_{A^c, z})].
+  \]
+  \item \emph{Random-restriction entropy reduction:} For every integer $L \ge 0$, letting $\mathcal{R}_{2^{-L}}$ keep each coordinate alive independently with probability $2^{-L}$ and fix the remaining coordinates uniformly,
+  \[
+    H(f) \;\le\; \frac{5}{2}\,L\,I(f) + 2^L\,\E_{\rho \sim \mathcal{R}_{2^{-L}}}[H(f_\rho)].
+  \]
+\end{enumerate}
+\end{theorem}
+\begin{proof}[Proof sketch]
+Part~(i) is proved by induction on $n$ from the one-bit inequality (\texttt{gross\_lsi\_one\_bit} and \texttt{gross\_lsi} in \texttt{GrossLSICut.lean}), and edge isoperimetry follows by applying Gross's LSI to the indicator $\ind\{f = -1\}$. For~(ii), writing $W_S := \sum_{T \subseteq A^c} \hat f(S \cup T)^2$ for $S \subseteq A$ and bounding the cross-entropy KL divergence via Gross's LSI on the marginal amplitudes yields $\Delta(f; A, A^c) \le 2I_A + 2I_{A^c}(W_A \neq \emptyset) + Q(1 - \DKL(w\|s)) \le \frac{5}{2}I(f)$ (\texttt{gross\_lsi\_cut\_kl\_bound}, \texttt{gross\_lsi\_cut\_symm}, \texttt{gross\_lsi\_cut\_subset}). Averaging~(ii) over a uniform random subset $A \subseteq [n]$ gives $H(f) \le \frac{5}{2}I(f) + 2\E_{\rho \sim \mathcal{R}_{1/2}}[H(f_\rho)]$, and iterating $L$ times (using $\E[I(f_\rho)] = 2^{-1}I(f)$ at each step) yields~(iii).
+\end{proof}
+
+\section{Uniform Width-$w$ DNF/CNF and Certificate-Complexity FEI}
+
+\emph{Conceptual roadmap.} For any decision tree $T$, peeling one query at a time via the sharpened single-bit entropy-decrement bound $\Delta_i(g) \le (6 + 4\ln 2 + 4/e)\Pr[g = -1] < 10.25\Pr[g = -1]$ bounds $H(T)$ by $10.25\,\E[\ind\{T(x)=-1\}\,\mathrm{depth}_T(x)]$, retaining the rare-activation factor $\ind\{T(x) = -1\}$ even as $I(f) \to 0$. Applying this to the canonical decision tree $\mathrm{CDT}(f_\rho)$ under a random restriction with survival probability $p = 2^{-L}$ ($L = \lceil\log_2(4w)\rceil$) and injecting canonical tree paths into sensitive boundary edges yields $\E[\ind\{f(x)=-1\}\,\mathrm{depth}_{\mathrm{CDT}(f_\rho)}(x)] \le O(p I(f))$, cancelling the $2^L = p^{-1}$ factor in \Cref{thm:gross-cut}(iii).
+
+\begin{theorem}[Uniform Width-$w$ DNF/CNF and Certificate-Complexity FEI]\label{thm:uniform-dnf}
+For every $n, w \ge 1$ and every Boolean function $f : \{-1,1\}^n \to \{-1,1\}$ that is computable by a width-$\le w$ signed DNF or CNF, or more generally satisfies $\min(C_0(f), C_1(f)) \le w$,
+\[
+  H(f) \;\le\; \left(\frac{5}{2}\lceil\log_2(4w)\rceil + 17\right)I(f).
+\]
+\end{theorem}
+\begin{proof}[Proof sketch]
+By replacing $f$ with $-f$ if necessary (which preserves both $H(f)$ and $I(f)$), assume $C_0(f) \le w$.
+\begin{enumerate}[nosep]
+  \item \emph{Decision-tree negative-depth bound (\texttt{dtree\_entropy\_le\_negDepth}):} Inducting on tree depth using the single-bit bound $\Delta_i(g) \le (6 + 4\ln 2 + 4/e)\Pr[g=-1]$ (\texttt{entropyDecrement\_le\_const\_mul\_negProb}) gives $H(T) \le (6 + 4\ln 2 + 4/e)\,\E[\ind\{T(x)=-1\}\,\mathrm{depth}_T(x)]$.
+  \item \emph{Canonical decision-tree boundary injection (\texttt{cdt\_negDepth\_le}):} For any survival probability $p \in (0, 1)$, constructing three explicit injections from queried coordinates along the canonical decision-tree path of $f_\rho$ to sensitive edges of $f$ yields
+  \[
+    \E_{x, \rho \sim \mathcal{R}_p}\bigl[\ind\{f(x) = -1\}\,\mathrm{depth}_{\mathrm{CDT}(f_\rho)}(x)\bigr] \;\le\; \left(\frac{1}{2} + \frac{1}{2}\left(1 + \frac{2(w-1)p}{1-p}\right)(1 + p)^{w-1}\right)p\,I(f).
+  \]
+  \item \emph{Balancing at $L = \lceil\log_2(4w)\rceil$:} With $p = 2^{-L} \le \frac{1}{4w}$, $(1 + p)^{w-1} \le e^{1/4}$ and $\frac{2(w-1)p}{1-p} \le \frac{2}{3}$, so $2^L\cdot p = 1$ cancels identically and the prefactor is bounded by $17$. Substituting into \Cref{thm:gross-cut}(iii) proves \Cref{thm:uniform-dnf}.
+\end{enumerate}
+\end{proof}
+
+\begin{example}[Rare-Activation $\mathrm{AND}_w$]
+For $f(x) = -1 + 2\ind\{x_1 = \dots = x_w = 1\}$ (a single width-$w$ term), $I(f) = w 2^{1-w} \to 0$ exponentially in $w$, while $\hat f(S) = \pm 2^{1-w}$ for every nonempty $S \subseteq [w]$, so $H(\mathrm{AND}_w)/I(\mathrm{AND}_w) \to 2\ln 2$ as $w \to \infty$. \Cref{thm:uniform-dnf} holds uniformly down to $I(f) \to 0$ without any variance or influence floor.
+\end{example}
+
+\section{Mixed-Degree $\F_2$-Polynomial Fourier Entropy--Influence}
+
+\emph{Conceptual roadmap.} By Shannon subadditivity $H(f) \le \sum_{i=1}^n h_e(I_i(f))$ (\texttt{fourierEntropy\_le\_sum\_binEntropy}) and the $\F_2$-ANF Schwartz--Zippel lemma (\texttt{f2\_anf\_schwartz\_zippel}), every coordinate $i$ in which $P \in \F_2[x_1,\dots,x_n]$ has degree $D_i(P) \ge 2$ has nonzero derivative $\partial_i P$ of degree $\le D_i(P) - 1$, forcing $I_i((-1)^P) \ge 2^{-(D_i(P) - 1)}$. Since $t \mapsto h_e(t)/t$ is decreasing on $(0, 1]$, this immediately bounds $H((-1)^P)$ in terms of $I((-1)^P)$.
+
+\begin{theorem}[Mixed-Degree $\F_2$-Polynomial FEI]\label{thm:f2-poly}
+Let $P \in \F_2[x_1, \dots, x_n]$ have degree $\le w$ ($w \ge 1$), and let $D_i(P)$ denote the maximum degree of a monomial of $P$ containing $x_i$. Then
+\begin{align*}
+  H((-1)^P) &\;\le\; \sum_{i : D_i(P) \ge 2} 2^{D_i(P)-1} h_e\!\left(2^{-(D_i(P)-1)}\right) I_i((-1)^P) \;\le\; \bigl((w - 1)\ln 2 + 1\bigr)\,I((-1)^P).
+\end{align*}
+In particular:
+\begin{enumerate}[nosep,label=(\roman*)]
+  \item Every $\F_2$-quadratic ($\deg P \le 2$) satisfies $H((-1)^P) \le (2\ln 2)\,I((-1)^P)$ (sharp on bent inner-product functions $\bigoplus_{j=1}^m x_{2j-1} x_{2j}$).
+  \item Every $\F_2$-cubic ($\deg P \le 3$) satisfies $H((-1)^P) \le (8\ln 2 - 3\ln 3)\,I((-1)^P) < 2.25\,I((-1)^P)$.
+\end{enumerate}
+\end{theorem}
+
+\section{Lean 4 Formalization and Reproducibility}
+
+All theorems are completely formalized in Lean~4 (\texttt{v4.33.1}) + Mathlib (\texttt{v4.33.1}) with \textbf{zero external hypotheses}, zero \texttt{sorry}, and \texttt{\#print axioms} strictly \texttt{[propext, Classical.choice, Quot.sound]}:
+\begin{itemize}[nosep]
+  \item \texttt{Standalone/GrossLSICut.lean} (\texttt{3,278} lines): \texttt{gross\_lsi\_one\_bit}, \texttt{gross\_lsi}, \texttt{gross\_lsi\_fourier}, \texttt{hypercube\_edge\_isoperimetry}, \texttt{gross\_lsi\_cut\_kl\_bound}, \texttt{gross\_lsi\_cut\_bound}, \texttt{gross\_lsi\_cut\_symm}, \texttt{gross\_lsi\_cut\_subset}, \texttt{random\_restriction\_entropy\_reduction}, \texttt{entropyDecrement\_le\_const\_mul\_negProb}.
+  \item \texttt{Standalone/UniformWidthDNFFEI.lean} (\texttt{2,860} lines): \texttt{f2\_anf\_schwartz\_zippel}, \texttt{fourierEntropy\_le\_sum\_binEntropy}, \texttt{f2\_poly\_fei\_mixed}, \texttt{f2\_poly\_fei\_deg}, \texttt{f2\_quadratic\_fei}, \texttt{f2\_cubic\_fei}, \texttt{dtree\_entropy\_le\_negDepth}, \texttt{cdt\_negDepth\_le}, \texttt{uniform\_width\_dnf\_fei}, \texttt{uniform\_width\_cnf\_fei}, \texttt{certificate\_complexity\_fei}.
+\end{itemize}
+Running \texttt{./scripts/verify.sh} performs a static audit, builds both modules, and executes \texttt{scripts/verify\_constants.py}.
+
+\paragraph{Workflow Disclosure.}
+The proofs, Lean~4 formalizations, and companion scripts in this repository were developed more or less autonomously by Gemini Neon and Carbon in Antigravity, then verified in Lean~4 (\texttt{v4.33.1}). This paper and repository represent the author's attempt to orchestrate their presentation thoughtfully.
+
+\begin{thebibliography}{9}
+\bibitem{FriedgutKalai1996}
+E.~Friedgut and G.~Kalai, \emph{Every monotone graph property has a sharp threshold}, Proc.\ Amer.\ Math.\ Soc.\ \textbf{124} (1996), no.~10, 2993--3002.
+
+\bibitem{Gross1975}
+L.~Gross, \emph{Logarithmic Sobolev inequalities}, Amer.\ J.\ Math.\ \textbf{97} (1975), no.~4, 1061--1083.
+
+\bibitem{ODonnell2014}
+R.~O'Donnell, \emph{Analysis of Boolean Functions}, Cambridge University Press, 2014.
+\end{thebibliography}
+
+\end{document}
