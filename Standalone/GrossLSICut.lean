@@ -11,12 +11,12 @@ external hypotheses, strictly `[propext, Classical.choice, Quot.sound]`) powerin
 Main verified theorems:
 - `gross_lsi_one_bit` & `gross_lsi`: Hypercube Gross Log-Sobolev Inequality `Ent(v^2) ≤ 2 I(v)`.
 - `hypercube_edge_isoperimetry`: Exact edge isoperimetry `2 η(p) ≤ (log 2) I(f)` (`I(f) ≥ 2 p log₂(1/p)`).
-- `gross_lsi_cut_kl_bound`, `gross_lsi_cut_bound`, `gross_lsi_cut_symm` (`Theorem 5A-1`):
+- `gross_lsi_cut_kl_bound`, `gross_lsi_cut_bound`, `gross_lsi_cut_symm`:
   `Δ(F; X, Y) ≤ 2 I_X + 2 I_Y(W_X ≠ ∅) + Q (1 - D_KL(w ‖ s)) ≤ 3 I_X + 2 I_Y(W_X ≠ ∅)` and `Δ(F) ≤ (5/2) I(F)`.
 - `gross_lsi_cut_subset`: Arbitrary coordinate-subset cut `H(f) ≤ (5/2) I(f) + 𝔼_z[H(f_{A,z})] + 𝔼_z[H(f_{Aᶜ,z})]`.
-- `random_restriction_entropy_reduction` (`Theorem R4-1`):
+- `random_restriction_entropy_reduction`:
   `H(f) ≤ (5/2) L I(f) + 2^L 𝔼_{ρ ~ ℛ_{2^{-L}}}[H(f_ρ)]`.
-- `entropyDecrement_le_const_mul_negProb` (Sharpened `Lemma R5-1.1`):
+- `entropyDecrement_le_const_mul_negProb`:
   For every Boolean `g : Cube (n + 1) → ℝ` with `q₀ = (1 - 𝔼[g]) / 2 = ℙ(g = -1)`,
   `Δ_i(g) ≤ (6 + 4 log 2 + 4 / e) q₀ < 10.25 q₀`.
 -/
@@ -805,7 +805,7 @@ theorem totalInfluence_split {n : ℕ} (i : Fin (n + 1)) (f : Cube (n + 1) → �
     fourierCoeff_restrictBit_false, fourierCoeff_restrictBit_true]
   ring
 
-/-! ### 2. Exact 1-Bit Entropy Decrement Bound (`S2` / `N14.28`) -/
+/-! ### 2. Exact 1-Bit Entropy Decrement Bound -/
 
 /-- One-bit Fourier entropy decrement `Δ_i(f) = H(f) - ½ (H(f|_{x_i=+1}) + H(f|_{x_i=-1}))`. -/
 noncomputable def entropyDecrement {n : ℕ} (i : Fin (n + 1)) (f : Cube (n + 1) → ℝ) : ℝ :=
@@ -1305,7 +1305,7 @@ theorem gross_lsi : ∀ {m : ℕ} (v : Cube m → ℝ), phiEntropy v ≤ 2 * tot
     have hI := totalInfluence_split 0 v
     linarith
 
-/-! ### Astra `N10 eq. (8)` Master Conditioning Inequality -/
+/-! ### Block Fourier Factorization and Coordinate-Cut Primitives -/
 
 /-- Combine subsets `S ⊆ Fin m` and `T ⊆ Fin k` into `Fin (m + k)`. -/
 def joinSet {m k : ℕ} (S : Finset (Fin m)) (T : Finset (Fin k)) : Finset (Fin (m + k)) :=
@@ -1494,7 +1494,7 @@ lemma fourierEntropy_cast {n m : ℕ} (h : m = n) (f : Cube m → ℝ) :
 
 /-! ## Part I: Gross Log-Sobolev (Fourier Form) & Exact Hypercube Edge Isoperimetry -/
 
-/-- Fourier-spectrum form of the Hypercube Gross Log-Sobolev Inequality (`FEI.gross_lsi`):
+/-- Fourier-spectrum form of the Hypercube Gross Log-Sobolev Inequality:
     `Ent(h^2) ≤ 2 ∑_S |S| ĥ(S)^2` for every real-valued `h : Cube m → ℝ`. -/
 theorem gross_lsi_fourier {m : ℕ} (h : Cube m → ℝ) :
     phiEntropy h ≤ 2 * ∑ S : Finset (Fin m), (S.card : ℝ) * (fourierCoeff h S) ^ 2 := by
@@ -1730,7 +1730,7 @@ theorem hypercube_edge_isoperimetry :
       rw [hp_eq]
       linarith
 
-/-! ## Part II: Universal 8-Line Gross-LSI Cut Theorem (`fei-xhigh-parity` Theorem 5A-1) -/
+/-! ## Part II: Universal Gross-LSI Coordinate-Cut Theorem -/
 
 /-- Total influence of the `Y`-block coordinates: `I_Y(F) = ∑_{j : Fin k} I_{m+j}(F)`. -/
 noncomputable def blockInfRight {m k : ℕ} (F : Cube (m + k) → ℝ) : ℝ :=
@@ -1991,7 +1991,7 @@ lemma joint_eta_subadditive {α β : Type*} [Fintype α] [Fintype β]
   have hQkl0 : 0 ≤ Q * klDiv q_j q_p := mul_nonneg hQ.le hkl
   linarith
 
-/-- **Universal 8-Line Gross-LSI Cut Theorem (`fei-xhigh-parity` Theorem 5A-1, KL form)**:
+/-- **Universal Gross-LSI Coordinate-Cut Theorem (KL form)**:
     For every Boolean `F : Cube (m + k) → ℝ` with `Q := cutLeftMass F > 0`,
     `Δ(F) ≤ 2 I_X(F) + 2 I_Y(F; W_X ≠ ∅) + Q (1 - D_KL(w ‖ s))`,
     where `s(T) = ∑_S F̂(S, T)^2` and `w(T) = (∑_{S ≠ ∅} F̂(S, T)^2) / Q`. -/
@@ -2165,7 +2165,7 @@ theorem gross_lsi_cut_kl_bound {m k : ℕ} {F : Cube (m + k) → ℝ} (hF : IsBo
   rw [hHF]
   linarith
 
-/-- **Universal 8-Line Gross-LSI Cut Theorem (`fei-xhigh-parity` Theorem 5A-1, simple form)**:
+/-- **Universal Gross-LSI Coordinate-Cut Theorem (simple form)**:
     For every Boolean `F : Cube (m + k) → ℝ` (no `Q > 0` hypothesis needed):
     `Δ(F) ≤ 3 I_X(F) + 2 I_Y(F; W_X ≠ ∅)`. -/
 theorem gross_lsi_cut_bound {m k : ℕ} {F : Cube (m + k) → ℝ} (hF : IsBoolean F) :
@@ -2323,7 +2323,7 @@ lemma totalInfluence_comp_equiv {n : ℕ} (e : Fin n ≃ Fin n) (f : Cube n → 
     (fun j => influence j f)
     fun v => influence_comp_equiv e f v
 
-/-- **Symmetrized Universal Gross-LSI Cut Theorem (`fei-xhigh-parity` Theorem 5A-1)**:
+/-- **Symmetrized Universal Gross-LSI Coordinate-Cut Theorem**:
     For every Boolean `F : Cube (m + k) → ℝ`, `Δ(F) ≤ (5 / 2) I(F)`. -/
 theorem gross_lsi_cut_symm {m k : ℕ} {F : Cube (m + k) → ℝ} (hF : IsBoolean F) :
     cutDelta F ≤ (5 / 2 : ℝ) * totalInfluence F := by
@@ -2945,7 +2945,7 @@ lemma random_restriction_entropy_step {n : ℕ} {f : Cube n → ℝ} (hf : IsBoo
   unfold randomRestrictionEntropy at havg ⊢
   linarith
 
-/-- **Universal 6-Line Random-Restriction Entropy Reduction (`fei-xhigh-cuts` Theorem R4-1)**:
+/-- **Universal Random-Restriction Entropy Reduction**:
     For every Boolean `f : Cube n → ℝ` and every `L : ℕ`,
     `H(f) ≤ (5 / 2) L I(f) + 2^L 𝔼_{ρ ~ ℛ_{2^{-L}}}[H(f_ρ)]`. -/
 theorem random_restriction_entropy_reduction {n : ℕ} {f : Cube n → ℝ} (hf : IsBoolean f) :
@@ -3109,7 +3109,7 @@ theorem random_restriction_entropy_reduction {n : ℕ} {f : Cube n → ℝ} (hf 
       linarith [hstep, hih, hpow]
 
 
-/-! ## Part IV: Sharpened 1-Bit `q₀`-Entropy Decrement Bound (Sharpened `Lemma R5-1.1`) -/
+/-! ## Part IV: 1-Bit `q₀`-Entropy Decrement Bound -/
 
 /-- Elementary `η(t) - η(t + u) ≤ u` for `t, u ≥ 0` with `t + u ≤ 1`. -/
 lemma eta_sub_eta_add_le {t u : ℝ} (ht : 0 ≤ t) (hu : 0 ≤ u) (htu : t + u ≤ 1) :
@@ -3175,10 +3175,10 @@ lemma influence_le_two_mul_negProb {n : ℕ} {g : Cube n → ℝ} (hg : IsBoolea
   unfold influence
   linarith
 
-/-- **Sharpened 1-Bit `q₀`-Entropy Decrement Bound (Sharpened `Lemma R5-1.1`)**:
+/-- **1-Bit `q₀`-Entropy Decrement Bound**:
     For every Boolean `g : Cube (n + 1) → ℝ` with `q₀ := (1 - 𝔼[g]) / 2 = ℙ(g = -1)` and
     every coordinate `i : Fin (n + 1)`:
-    `Δ_i(g) ≤ (6 + 4 * log 2 + 4 / e) * q₀` (`< 10.25 * q₀`, 2× sharper than `19.58 * q₀`!). -/
+    `Δ_i(g) ≤ (6 + 4 * log 2 + 4 / e) * q₀` (`< 10.25 * q₀`). -/
 theorem entropyDecrement_le_const_mul_negProb {n : ℕ} (i : Fin (n + 1))
     {g : Cube (n + 1) → ℝ} (hg : IsBoolean g) :
     entropyDecrement i g ≤ (6 + 4 * Real.log 2 + 4 / Real.exp 1) * ((1 - expect g) / 2) := by

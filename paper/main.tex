@@ -6,9 +6,9 @@
 \usepackage{enumitem}
 \usepackage{xcolor}
 \usepackage{hyperref}
-\usepackage[nameinlink,noabbrev]{cleveref}
 \emergencystretch=2em
 \renewcommand{\_}{\textunderscore\allowbreak}
+\usepackage[nameinlink,noabbrev]{cleveref}
 
 \hypersetup{
   colorlinks=true,
@@ -34,6 +34,7 @@
 \newcommand{\Ent}{\mathrm{Ent}}
 \newcommand{\DKL}{D_{\mathrm{KL}}}
 \newcommand{\ind}{\mathbf{1}}
+\newcommand{\CDT}{\mathrm{CDT}}
 
 \title{A Gross Log-Sobolev Cut Inequality and Uniform Logarithmic Fourier Entropy--Influence for Low-Certificate Functions and Width-$w$ DNFs}
 \author{Gemini Neon (xhigh) and Alex (asystemoffields)}
@@ -43,47 +44,53 @@
 \maketitle
 
 \begin{abstract}
-We establish a self-contained coordinate-cut framework for Fourier entropy on the Boolean hypercube $\{-1,1\}^n$ and derive uniform Fourier entropy--influence (FEI) inequalities for low-certificate functions, width-$w$ signed DNFs/CNFs, and bounded-degree $\F_2$-polynomials. First, proving Gross's log-Sobolev inequality $\Ent(v^2) \le 2 I(v)$ and exact hypercube edge isoperimetry $2\eta(p) \le (\ln 2)I(f)$ from scratch, we obtain the universal coordinate-cut inequality $\Delta(F; X, Y) \le \frac{5}{2}I(F)$ and random-restriction entropy reduction $H(f) \le \frac{5}{2}L\,I(f) + 2^L \E_{\rho \sim \mathcal{R}_{2^{-L}}}[H(f_\rho)]$. Second, pairing this reduction with a sharpened negative-depth decision-tree entropy bound ($< 10.25\,\E[\ind\{T(x)=-1\}\,\mathrm{depth}_T(x)]$) and canonical decision-tree boundary injections, we prove that every width-$\le w$ signed DNF or CNF—and more generally every Boolean function $f : \{-1,1\}^n \to \{-1,1\}$ with $\min(C_0(f), C_1(f)) \le w$—satisfies
+We present a self-contained elementary proof and unconditional Lean~4 (\texttt{v4.33.1}) formalization package (\texttt{6,138} lines across two modules, zero external hypotheses, standard axioms only) developing a coordinate-cut framework for Fourier entropy on the Boolean hypercube $\{-1,1\}^n$ and deriving explicit Fourier entropy--influence (FEI) inequalities for low-certificate functions, width-$w$ signed DNFs/CNFs, and bounded-degree $\F_2$-polynomials. First, proving Gross's hypercube log-Sobolev inequality $\Ent(v^2) \le 2I(v)$ and exact edge isoperimetry $2\eta(p) \le (\ln 2)I(f)$ from scratch, we establish the coordinate-cut bound $\Delta(F; X, Y) \le \frac{5}{2}I(F)$ and the random-restriction entropy reduction $H(f) \le \frac{5}{2}L\,I(f) + 2^L\E_{\rho \sim \mathcal{R}_{2^{-L}}}[H(f_\rho)]$. Second, combining this reduction with a single-bit negative-probability entropy decrement bound ($< 10.25\Pr[g = -1]$) and three explicit canonical decision-tree boundary injections, we prove that every width-$\le w$ signed DNF or CNF, and more generally every Boolean function $f : \{-1,1\}^n \to \{-1,1\}$ with $\min(C_0(f), C_1(f)) \le w$, satisfies
 \[
-  H(f) \;\le\; \left(\frac{5}{2}\lceil\log_2(4w)\rceil + 17\right)I(f),
+  H(f) \;\le\; \left(\frac{5}{2}\lceil\log_2(4w)\rceil + 17\right)I(f)
 \]
-uniformly across all $n, w \ge 1$ with no size, overlap, monotonicity, or influence lower-bound assumptions (including the rare-activation regime $I(f) \to 0$). Third, via an elementary $\F_2$-ANF Schwartz--Zippel lemma and Shannon subadditivity, we prove $H((-1)^P) \le ((w-1)\ln 2 + 1)I((-1)^P)$ for all $\deg_{\F_2}(P) \le w$, with sharp constant $2\ln 2$ for quadratics and $8\ln 2 - 3\ln 3 < 2.25$ for cubics. All results are completely formalized in Lean~4 (\texttt{v4.33.1}) with zero external hypotheses and standard axioms only.
+in nats, uniformly over all $n, w \ge 1$ with no size, overlap, monotonicity, or influence floor assumptions (including the rare-activation regime $I(f) \to 0$). Third, via an elementary $\F_2$-ANF Schwartz--Zippel lemma and Shannon subadditivity, we formalize the mixed-degree polynomial bound $H((-1)^P) \le ((w - 1)\ln 2 + 1)I((-1)^P)$ for $\deg_{\F_2}(P) \le w$, yielding $2\ln 2$ nats ($2$ bits) for quadratics and $8\ln 2 - 3\ln 3 \approx 2.2493$ nats ($3.2451$ bits) for cubics; we compare these elementary bounds directly with Potapov's sharp bounds for partially bent and plateaued functions and Mergen's sharp cubic FEI constant $C_3 = \frac{16}{3} - \frac{3}{4}\log_2 9 \approx 2.9559$ bits.
 \end{abstract}
 
-\section{Introduction and Conventions}
+\section{Introduction, Conventions, and Main Results}
 
-Equip $\{-1,1\}^n$ with the uniform probability measure. For $f : \{-1,1\}^n \to \R$:
+Equip the $n$-dimensional Boolean hypercube $\{-1,1\}^n$ with the uniform probability measure. For a real function $f : \{-1,1\}^n \to \R$:
 \begin{itemize}[nosep]
-  \item Walsh--Fourier coefficients: $\hat f(S) = \E[f\chi_S]$, coordinate derivatives $D_i f(x) = \frac{1}{2}(f(x) - f(x^{\oplus i}))$, and total influence $I(f) = \sum_{i=1}^n \E[(D_i f)^2] = \sum_S |S|\hat f(S)^2$.
-  \item Entropy (in nats): $\eta(u) := -u\ln u$ for $u \in [0, 1]$, $h_e(t) := \eta(t) + \eta(1-t)$, $\Ent(v^2) := \E[v^2\ln v^2] - \E[v^2]\ln\E[v^2]$, and $H(f) := \sum_{S \subseteq [n]} \eta(\hat f(S)^2)$ for Boolean $f : \{-1,1\}^n \to \{-1,1\}$.
-  \item Certificate complexity: $C_0(f)$ (resp.\ $C_1(f)$) is the maximum over all $x$ with $f(x) = -1$ (resp.\ $f(x) = +1$) of the minimum number of coordinates needed to certify the value of $f(x)$. Every width-$\le w$ DNF satisfies $C_1(f) \le w$ (or $C_0(f) \le w$ depending on sign convention).
+  \item \emph{Walsh--Fourier expansion and influence:} For $S \subseteq [n]$, $\chi_S(x) := \prod_{i \in S} x_i$ and $\hat f(S) := \E[f\chi_S]$, satisfying Parseval's identity $\sum_{S \subseteq [n]} \hat f(S)^2 = \E[f^2]$. The $i$-th discrete derivative is $D_i f(x) := \frac{1}{2}(f(x) - f(x^{\oplus i}))$, where $x^{\oplus i}$ flips coordinate $i$. Its $i$-th influence and total influence are
+  \[
+    I_i(f) \;:=\; \E\bigl[(D_i f)^2\bigr] \;=\; \sum_{S \ni i} \hat f(S)^2, \qquad
+    I(f) \;:=\; \sum_{i=1}^n I_i(f) \;=\; \sum_{S \subseteq [n]} |S|\,\hat f(S)^2.
+  \]
+  \item \emph{Entropy (in nats):} Set $\eta(t) := -t\ln t$ for $t > 0$ and $\eta(0) := 0$, and let $h_e(t) := \eta(t) + \eta(1 - t)$ for $t \in [0, 1]$. For any $v : \{-1,1\}^n \to \R$, define the $\Phi$-entropy functional
+  \[
+    \Ent(v^2) \;:=\; \E[v^2\ln v^2] - \E[v^2]\ln\E[v^2] \;=\; \eta\bigl(\E[v^2]\bigr) - \E\bigl[\eta(v^2)\bigr] \;\ge\; 0.
+  \]
+  For Boolean $f : \{-1,1\}^n \to \{-1,1\}$, Parseval gives $\sum_S \hat f(S)^2 = 1$, and its Fourier entropy in nats is $H(f) := \sum_{S \subseteq [n]} \eta(\hat f(S)^2)$. When comparing with bit-based conventions in the literature, we write $H_2(f) := H(f)/\ln 2$.
+  \item \emph{Subcube restrictions and random restrictions:} For $A \subseteq [n]$ and $z \in \{-1,1\}^n$, define $f|_{A, z}(x) := f(y)$ where $y_i = x_i$ for $i \in A$ and $y_i = z_i$ for $i \notin A$. For $q \in [0, 1]$, writing $\mu_q(A) := q^{|A|}(1 - q)^{n - |A|}$ for the $\mathrm{Bern}(q)^n$ distribution on subsets $A \subseteq [n]$, we denote by $\rho \sim \mathcal{R}_q$ the random restriction keeping $A \sim \mathrm{Bern}(q)^n$ alive and fixing $A^c$ uniformly via $z \sim \mathrm{Unif}(\{-1,1\}^n)$, so that
+  \[
+    \E_{\rho \sim \mathcal{R}_q}\bigl[H(f_\rho)\bigr] \;=\; \sum_{A \subseteq [n]} \mu_q(A)\,\E_{z \in \{-1,1\}^n}\bigl[H(f|_{A, z})\bigr].
+  \]
+  \item \emph{Certificate complexity and signed DNFs/CNFs:} For $b \in \{-1, 1\}$, we say $f$ has $b$-certificate complexity at most $w$ (written $C_b(f) \le w$, with $C_0$ referring to $b = -1$ and $C_1$ to $b = +1$) if for every $x$ with $f(x) = b$ there exists $U \subseteq [n]$ with $|U| \le w$ such that $f(y) = b$ whenever $y_i = x_i$ for all $i \in U$. A \emph{width-$\le w$ signed DNF} is a finite list $C$ of conjunction clauses $c = (\mathrm{vars}(c), \mathrm{val}(c))$ with $|\mathrm{vars}(c)| \le w$, evaluating to $+1$ at $x$ if some $c \in C$ holds ($x_i = \mathrm{val}(c)_i$ for all $i \in \mathrm{vars}(c)$) and to $-1$ otherwise; a \emph{width-$\le w$ signed CNF} is the negation $-f$ of a width-$\le w$ signed DNF.
 \end{itemize}
 
-\section{Gross Log-Sobolev Cut and Random-Restriction Reduction}
-
-\emph{Conceptual roadmap.} Tensorizing the one-bit Gross log-Sobolev inequality gives $\Ent(v^2) \le 2I(v)$ and exact edge isoperimetry $2\eta(p) \le (\ln 2)I(f)$. For any bipartition $[n] = X \sqcup Y$, decomposing the Fourier weights along $X$-blocks and applying Gross's LSI to the block-$L^2$ amplitude bounds the mutual Fourier-entropy defect $\Delta(F; X, Y) := H(F) - \E_{x \in \{-1,1\}^X}[H(F_{x,\cdot})] - \E_{y \in \{-1,1\}^Y}[H(F_{\cdot,y})]$ by $\frac{5}{2}I(F)$. Iterating $L$ independent random half-cuts yields the universal random-restriction reduction.
+The Fourier Entropy--Influence (FEI) conjecture of Friedgut and Kalai~\cite{FriedgutKalai1996} asks whether $H(f) \le C\,I(f)$ holds for a universal constant $C$ and all Boolean $f$; see O'Donnell~\cite{ODonnell2014}, Wan--Wright--Wu~\cite{WanWrightWu2014}, and Kelman--Kindler--Lifshitz--Minzer--Safra~\cite{Kelman2020} for background on decision-tree, protocol, and Fourier-analytic approaches. The purpose of this paper and repository is to provide a completely self-contained elementary proof and unconditional Lean~4 formalization of the following three results.
 
 \begin{theorem}[Gross LSI, Coordinate-Cut Bound, and Random-Restriction Reduction]\label{thm:gross-cut}
-For every $n \ge 1$ and every $v : \{-1,1\}^n \to \R$ and Boolean $f : \{-1,1\}^n \to \{-1,1\}$:
+For every $n \ge 1$, every $v : \{-1,1\}^n \to \R$, and every Boolean $f : \{-1,1\}^n \to \{-1,1\}$:
 \begin{enumerate}[nosep,label=(\roman*)]
-  \item \emph{Gross LSI and edge isoperimetry:} $\Ent(v^2) \le 2 I(v)$, and with $p = \Pr[f = -1]$, $2\eta(p) \le (\ln 2)\,I(f)$.
+  \item \emph{Gross LSI and exact edge isoperimetry:} $\Ent(v^2) \le 2I(v)$, and with $p := \Pr[f = -1] = \frac{1 - \E[f]}{2}$,
+  \[
+    2\eta(p) \;\le\; (\ln 2)\,I(f) \qquad \text{(equivalently, $I(f) \ge 2p\log_2(1/p)$).}
+  \]
   \item \emph{Universal coordinate-cut bound:} For every subset $A \subseteq [n]$,
   \[
-    H(f) \;\le\; \frac{5}{2}\,I(f) + \E_{z \in \{-1,1\}^{A^c}}[H(f|_{A, z})] + \E_{z \in \{-1,1\}^A}[H(f|_{A^c, z})].
+    H(f) \;\le\; \frac{5}{2}\,I(f) + \E_z\bigl[H(f|_{A, z})\bigr] + \E_z\bigl[H(f|_{A^c, z})\bigr].
   \]
-  \item \emph{Random-restriction entropy reduction:} For every integer $L \ge 0$, letting $\mathcal{R}_{2^{-L}}$ keep each coordinate alive independently with probability $2^{-L}$ and fix the remaining coordinates uniformly,
+  \item \emph{Random-restriction entropy reduction:} For every integer $L \ge 0$,
   \[
-    H(f) \;\le\; \frac{5}{2}\,L\,I(f) + 2^L\,\E_{\rho \sim \mathcal{R}_{2^{-L}}}[H(f_\rho)].
+    H(f) \;\le\; \frac{5}{2}\,L\,I(f) + 2^L\,\E_{\rho \sim \mathcal{R}_{2^{-L}}}\bigl[H(f_\rho)\bigr].
   \]
 \end{enumerate}
 \end{theorem}
-\begin{proof}[Proof sketch]
-Part~(i) is proved by induction on $n$ from the one-bit inequality (\texttt{gross\_lsi\_one\_bit} and \texttt{gross\_lsi} in \texttt{GrossLSICut.lean}), and edge isoperimetry follows by applying Gross's LSI to the indicator $\ind\{f = -1\}$. For~(ii), writing $W_S := \sum_{T \subseteq A^c} \hat f(S \cup T)^2$ for $S \subseteq A$ and bounding the cross-entropy KL divergence via Gross's LSI on the marginal amplitudes yields $\Delta(f; A, A^c) \le 2I_A + 2I_{A^c}(W_A \neq \emptyset) + Q(1 - \DKL(w\|s)) \le \frac{5}{2}I(f)$ (\texttt{gross\_lsi\_cut\_kl\_bound}, \texttt{gross\_lsi\_cut\_symm}, \texttt{gross\_lsi\_cut\_subset}). Averaging~(ii) over a uniform random subset $A \subseteq [n]$ gives $H(f) \le \frac{5}{2}I(f) + 2\E_{\rho \sim \mathcal{R}_{1/2}}[H(f_\rho)]$, and iterating $L$ times (using $\E[I(f_\rho)] = 2^{-1}I(f)$ at each step) yields~(iii).
-\end{proof}
-
-\section{Uniform Width-$w$ DNF/CNF and Certificate-Complexity FEI}
-
-\emph{Conceptual roadmap.} For any decision tree $T$, peeling one query at a time via the sharpened single-bit entropy-decrement bound $\Delta_i(g) \le (6 + 4\ln 2 + 4/e)\Pr[g = -1] < 10.25\Pr[g = -1]$ bounds $H(T)$ by $10.25\,\E[\ind\{T(x)=-1\}\,\mathrm{depth}_T(x)]$, retaining the rare-activation factor $\ind\{T(x) = -1\}$ even as $I(f) \to 0$. Applying this to the canonical decision tree $\mathrm{CDT}(f_\rho)$ under a random restriction with survival probability $p = 2^{-L}$ ($L = \lceil\log_2(4w)\rceil$) and injecting canonical tree paths into sensitive boundary edges yields $\E[\ind\{f(x)=-1\}\,\mathrm{depth}_{\mathrm{CDT}(f_\rho)}(x)] \le O(p I(f))$, cancelling the $2^L = p^{-1}$ factor in \Cref{thm:gross-cut}(iii).
 
 \begin{theorem}[Uniform Width-$w$ DNF/CNF and Certificate-Complexity FEI]\label{thm:uniform-dnf}
 For every $n, w \ge 1$ and every Boolean function $f : \{-1,1\}^n \to \{-1,1\}$ that is computable by a width-$\le w$ signed DNF or CNF, or more generally satisfies $\min(C_0(f), C_1(f)) \le w$,
@@ -91,46 +98,465 @@ For every $n, w \ge 1$ and every Boolean function $f : \{-1,1\}^n \to \{-1,1\}$ 
   H(f) \;\le\; \left(\frac{5}{2}\lceil\log_2(4w)\rceil + 17\right)I(f).
 \]
 \end{theorem}
-\begin{proof}[Proof sketch]
-By replacing $f$ with $-f$ if necessary (which preserves both $H(f)$ and $I(f)$), assume $C_0(f) \le w$.
-\begin{enumerate}[nosep]
-  \item \emph{Decision-tree negative-depth bound (\texttt{dtree\_entropy\_le\_negDepth}):} Inducting on tree depth using the single-bit bound $\Delta_i(g) \le (6 + 4\ln 2 + 4/e)\Pr[g=-1]$ (\texttt{entropyDecrement\_le\_const\_mul\_negProb}) gives $H(T) \le (6 + 4\ln 2 + 4/e)\,\E[\ind\{T(x)=-1\}\,\mathrm{depth}_T(x)]$.
-  \item \emph{Canonical decision-tree boundary injection (\texttt{cdt\_negDepth\_le}):} For any survival probability $p \in (0, 1)$, constructing three explicit injections from queried coordinates along the canonical decision-tree path of $f_\rho$ to sensitive edges of $f$ yields
-  \[
-    \E_{x, \rho \sim \mathcal{R}_p}\bigl[\ind\{f(x) = -1\}\,\mathrm{depth}_{\mathrm{CDT}(f_\rho)}(x)\bigr] \;\le\; \left(\frac{1}{2} + \frac{1}{2}\left(1 + \frac{2(w-1)p}{1-p}\right)(1 + p)^{w-1}\right)p\,I(f).
-  \]
-  \item \emph{Balancing at $L = \lceil\log_2(4w)\rceil$:} With $p = 2^{-L} \le \frac{1}{4w}$, $(1 + p)^{w-1} \le e^{1/4}$ and $\frac{2(w-1)p}{1-p} \le \frac{2}{3}$, so $2^L\cdot p = 1$ cancels identically and the prefactor is bounded by $17$. Substituting into \Cref{thm:gross-cut}(iii) proves \Cref{thm:uniform-dnf}.
-\end{enumerate}
-\end{proof}
-
-\begin{example}[Rare-Activation $\mathrm{AND}_w$]
-For $f(x) = -1 + 2\ind\{x_1 = \dots = x_w = 1\}$ (a single width-$w$ term), $I(f) = w 2^{1-w} \to 0$ exponentially in $w$, while $\hat f(S) = \pm 2^{1-w}$ for every nonempty $S \subseteq [w]$, so $H(\mathrm{AND}_w)/I(\mathrm{AND}_w) \to 2\ln 2$ as $w \to \infty$. \Cref{thm:uniform-dnf} holds uniformly down to $I(f) \to 0$ without any variance or influence floor.
-\end{example}
-
-\section{Mixed-Degree $\F_2$-Polynomial Fourier Entropy--Influence}
-
-\emph{Conceptual roadmap.} By Shannon subadditivity $H(f) \le \sum_{i=1}^n h_e(I_i(f))$ (\texttt{fourierEntropy\_le\_sum\_binEntropy}) and the $\F_2$-ANF Schwartz--Zippel lemma (\texttt{f2\_anf\_schwartz\_zippel}), every coordinate $i$ in which $P \in \F_2[x_1,\dots,x_n]$ has degree $D_i(P) \ge 2$ has nonzero derivative $\partial_i P$ of degree $\le D_i(P) - 1$, forcing $I_i((-1)^P) \ge 2^{-(D_i(P) - 1)}$. Since $t \mapsto h_e(t)/t$ is decreasing on $(0, 1]$, this immediately bounds $H((-1)^P)$ in terms of $I((-1)^P)$.
 
 \begin{theorem}[Mixed-Degree $\F_2$-Polynomial FEI]\label{thm:f2-poly}
-Let $P \in \F_2[x_1, \dots, x_n]$ have degree $\le w$ ($w \ge 1$), and let $D_i(P)$ denote the maximum degree of a monomial of $P$ containing $x_i$. Then
-\begin{align*}
-  H((-1)^P) &\;\le\; \sum_{i : D_i(P) \ge 2} 2^{D_i(P)-1} h_e\!\left(2^{-(D_i(P)-1)}\right) I_i((-1)^P) \;\le\; \bigl((w - 1)\ln 2 + 1\bigr)\,I((-1)^P).
-\end{align*}
+Let $P \in \F_2[x_1, \dots, x_n]$ be a multilinear polynomial of algebraic degree at most $w$ ($w \ge 1$), and let $D_i(P)$ denote the maximum degree of a monomial of $P$ containing $x_i$ ($0$ if $x_i$ does not appear). Setting $f(x) := (-1)^{P(x)}$ (identifying $\{-1,1\}^n$ with $\F_2^n$ via $1 \leftrightarrow 0$, $-1 \leftrightarrow 1$),
+\[
+  H(f) \;\le\; \sum_{i : D_i(P) \ge 2} 2^{D_i(P) - 1} h_e\!\left(2^{-(D_i(P) - 1)}\right) I_i(f) \;\le\; \bigl((w - 1)\ln 2 + 1\bigr)\,I(f).
+\]
 In particular:
 \begin{enumerate}[nosep,label=(\roman*)]
-  \item Every $\F_2$-quadratic ($\deg P \le 2$) satisfies $H((-1)^P) \le (2\ln 2)\,I((-1)^P)$ (sharp on bent inner-product functions $\bigoplus_{j=1}^m x_{2j-1} x_{2j}$).
-  \item Every $\F_2$-cubic ($\deg P \le 3$) satisfies $H((-1)^P) \le (8\ln 2 - 3\ln 3)\,I((-1)^P) < 2.25\,I((-1)^P)$.
+  \item Every $\F_2$-quadratic ($\deg P \le 2$) satisfies $H(f) \le (2\ln 2)\,I(f)$ (i.e., $H_2(f) \le 2I(f)$ bits).
+  \item Every $\F_2$-cubic ($\deg P \le 3$) satisfies $H(f) \le (8\ln 2 - 3\ln 3)\,I(f) < 2.25\,I(f)$ (i.e., $H_2(f) \le (8 - 3\log_2 3)\,I(f) \approx 3.2451\,I(f)$ bits).
 \end{enumerate}
 \end{theorem}
 
+\begin{remark}[Relation to Sharp Bounds for Quadratic, Plateaued, and Cubic Functions]
+\Cref{thm:f2-poly} is an elementary, self-contained companion to stronger sharp results in the literature. Potapov~\cite{Potapov2026} establishes the sharp bound $H_2(f) \le 2I(f)$ bits ($= (2\ln 2)I(f)$ nats) for all partially bent Boolean functions (a class strictly containing all $\F_2$-quadratics) and the sharp bound $H_2(f) \le 4I(f)$ bits for all plateaued Boolean functions. For cubic phases ($\deg_{\F_2} P \le 3$), Mergen~\cite{Mergen2026} proves the sharp constant
+\[
+  C_3 \;=\; \frac{16}{3} - \frac{3}{4}\log_2 9 \;\approx\; 2.95589\text{ bits}
+  \quad\bigl(\approx 2.04887\text{ nats}\bigr),
+\]
+attained by $(-1)^{x_1 x_2 x_3}$ ($I = 3/4$), together with an exact equality characterization and quantitative stability. \Cref{thm:f2-poly}(ii) is therefore non-sharp for cubics (by $\approx 0.289$ bits), while giving an elementary, uniform proof across all degrees $w \ge 1$ that formalizes directly without classification machinery.
+\end{remark}
+
+\begin{example}[Tightness Witnesses and Rare-Activation Scaling]\label{ex:witnesses}
+\begin{enumerate}[nosep]
+  \item \emph{Subcube edge isoperimetry:} Setting $f(x) = -1$ on a codimension-$k$ subcube $\{x_1 = \dots = x_k = -1\}$ and $+1$ elsewhere gives $p = 2^{-k}$, $I_i(f) = 2p$ for $i \in [k]$ and $0$ otherwise, so $I(f) = 2kp = 2p\log_2(1/p)$ and $2\eta(p) = (\ln 2)I(f)$ holds with exact equality in \Cref{thm:gross-cut}(i).
+  \item \emph{Rare-activation $\mathrm{AND}_w$:} For the single width-$w$ clause $f(x) = -1 + 2\ind\{x_1 = \dots = x_w = 1\}$, we have $I(f) = w\,2^{1-w} \to 0$ exponentially in $w$, while $\hat f(\emptyset) = -(1 - 2^{1-w})$ and $\hat f(S) = 2^{1-w}$ for every nonempty $S \subseteq [w]$. Thus
+  \begin{align*}
+    H(\mathrm{AND}_w)
+    &\;=\; \eta\!\left((1 - 2^{1-w})^2\right) + (2^w - 1)\,4^{1-w}\cdot 2(w - 1)\ln 2 \\
+    &\;=\; \bigl(4(w - 1)\ln 2 + 2\bigr)2^{1-w} + O(w 4^{-w}),
+  \end{align*}
+  so $H(\mathrm{AND}_w)/I(\mathrm{AND}_w) = 4\ln 2 - \frac{4\ln 2 - 2}{w} + O(2^{-w}) \to 4\ln 2$ nats ($4$ bits) as $w \to \infty$ (and at $w = 3$ achieves $H_2/I = \frac{16}{3} - \frac{3}{4}\log_2 9 \approx 2.95589$ bits). \Cref{thm:uniform-dnf} holds uniformly down to $I(f) \to 0$ with no variance or influence lower bound.
+  \item \emph{Bent $\F_2$-quadratics:} For the inner-product polynomial $P(y) = \bigoplus_{j=1}^m y_{2j-1} y_{2j}$ on $\F_2^{2m}$, $|\hat f(S)| = 2^{-m}$ for all $S \subseteq [2m]$ and $I_i(f) = 1/2$ for every $i$, giving $H(f) = 2m\ln 2$ nats ($2m$ bits) and $I(f) = m$, attaining exact equality in \Cref{thm:f2-poly}(i).
+\end{enumerate}
+\end{example}
+
+\section{Proof of \Cref{thm:gross-cut}}
+
+\emph{Conceptual overview.} We prove the one-bit Gross log-Sobolev inequality via an explicit calculus gap on $[0, 1]$, tensorize it to $\{-1,1\}^n$ via the log-sum convexity of one-bit $\Phi$-entropy, and derive exact edge isoperimetry independently by one-bit midpoint induction. For any coordinate bipartition $[n] = X \sqcup Y$, combining joint $\eta$-subadditivity on the $S \neq \emptyset$ spectral block with Gross's LSI applied to both $X$-slices $h_T(x) = \widehat{F_{x,\cdot}}(T)$ and $Y$-slices $g_S(y) = \widehat{F_{\cdot,y}}(S)$ cancels the cross-entropy logarithm into a nonnegative KL divergence, giving the asymmetric bound $3I_X + 2I_Y$ and symmetrized bound $\frac{5}{2}I$. Averaging over uniform random bipartitions and iterating $L$ independent half-cuts yields the random-restriction reduction.
+
+\begin{lemma}[One-Bit and $n$-Bit Gross Log-Sobolev Inequality~\cite{Gross1975}]\label{lem:gross-lsi}
+For all $a, b \in \R$,
+\begin{equation}\label{eq:one-bit-lsi}
+  \eta\!\left(\frac{a^2 + b^2}{2}\right) - \frac{\eta(a^2) + \eta(b^2)}{2} \;\le\; \frac{(a - b)^2}{2}.
+\end{equation}
+Consequently, for every $n \ge 0$ and every $v : \{-1,1\}^n \to \R$, $\Ent(v^2) \le 2I(v)$.
+\end{lemma}
+\begin{proof}
+Since $(|a| - |b|)^2 \le (a - b)^2$ and the left-hand side of~\eqref{eq:one-bit-lsi} depends only on $a^2$ and $b^2$, by symmetry we may assume $0 \le y \le x$ with $a = x$, $b = y$. Set $m := (x^2 + y^2)/2$. If $m = 0$, then $x = y = 0$ and both sides vanish. If $m > 0$, set $u := (x^2 - y^2)/(2m) \in [0, 1]$, so $x^2/m = 1 + u$, $y^2/m = 1 - u$, and $\sqrt{1 - u^2} = xy/m$. Define on $[0, 1]$
+\[
+  g(u) \;:=\; \bigl(1 - \sqrt{1 - u^2}\bigr) - \frac{(1 + u)\ln(1 + u) + (1 - u)\ln(1 - u)}{2}.
+\]
+We have $g(0) = 0$ and $g(1) = 1 - \ln 2 > 0$. On $[0, 1)$, differentiating twice yields
+\[
+  g'(u) \;=\; \frac{u}{\sqrt{1 - u^2}} - \frac{1}{2}\ln\frac{1 + u}{1 - u}, \qquad
+  g''(u) \;=\; \frac{1}{(1 - u^2)^{3/2}} - \frac{1}{1 - u^2} \;\ge\; 0,
+\]
+since $\sqrt{1 - u^2} \le 1$. Because $g'(0) = 0$, it follows that $g'(u) \ge 0$ on $[0, 1)$, hence $g(u) \ge g(0) = 0$ for all $u \in [0, 1]$. Multiplying $g(u) \ge 0$ by $m$ and using
+\[
+  m\!\left(1 - \frac{xy}{m}\right) \;=\; \frac{(x - y)^2}{2}, \qquad
+  \frac{m}{2}\!\left(\frac{x^2}{m}\ln\frac{x^2}{m} + \frac{y^2}{m}\ln\frac{y^2}{m}\right) \;=\; \eta(m) - \frac{\eta(x^2) + \eta(y^2)}{2}
+\]
+gives~\eqref{eq:one-bit-lsi}.
+
+To tensorize~\eqref{eq:one-bit-lsi}, let $h_0, h_1 : \{-1,1\}^m \to [0, \infty)$ have means $A = \E[h_0]$, $B = \E[h_1]$, and $M = (A + B)/2$. We claim the one-bit $\Phi$-entropy convexity inequality
+\begin{equation}\label{eq:one-bit-jensen}
+  \eta(M) - \frac{\eta(A) + \eta(B)}{2} \;\le\; \E\!\left[\eta\!\left(\frac{h_0 + h_1}{2}\right) - \frac{\eta(h_0) + \eta(h_1)}{2}\right].
+\end{equation}
+If $A = 0$, then $h_0 \equiv 0$, $M = B/2$, and using $\eta(c/2) - \frac{1}{2}\eta(c) = \frac{\ln 2}{2}c$ for $c \ge 0$ makes both sides of~\eqref{eq:one-bit-jensen} equal to $\frac{\ln 2}{2}B$; the case $B = 0$ is identical. When $A, B > 0$, we also have $M > 0$. For each $x \in \{-1,1\}^m$, set $m_x := (h_0(x) + h_1(x))/2$. If $m_x = 0$, then $h_0(x) = h_1(x) = 0$; if $m_x > 0$, applying the elementary Gibbs inequality $t\ln(t/q) \ge t - q$ (from $\ln(q/t) \le q/t - 1$ for $t, q > 0$, and $0 \ge -q$ for $t = 0$) to $(t, q) = (h_0(x), m_x A / M)$ and $(h_1(x), m_x B / M)$ and averaging gives
+\begin{align*}
+  &\frac{h_0(x) - m_x A/M}{2} + \frac{h_1(x) - m_x B/M}{2} \\
+  &\qquad\le\; \left(\eta(m_x) - \frac{\eta(h_0(x)) + \eta(h_1(x))}{2}\right) - \frac{h_0(x)\ln(A/M) + h_1(x)\ln(B/M)}{2}.
+\end{align*}
+Taking $\E_x$ makes the left-hand side vanish ($\frac{A-A}{2} + \frac{B-B}{2} = 0$) while the trailing expectation evaluates to $\frac{A\ln(A/M) + B\ln(B/M)}{2} = \eta(M) - \frac{\eta(A)+\eta(B)}{2}$, proving~\eqref{eq:one-bit-jensen}.
+
+We now prove $\Ent(v^2) \le 2I(v)$ by induction on $n$. For $n = 0$, $v$ is constant so $\Ent(v^2) = 0 \le 2I(v)$. For $n + 1$, let $v_0, v_1$ be the two restrictions of $v$ obtained by fixing coordinate $1$ to $+1$ and $-1$. Expanding $\E[v^2] = (\E[v_0^2] + \E[v_1^2])/2$ and $\E[\eta(v^2)] = (\E[\eta(v_0^2)] + \E[\eta(v_1^2)])/2$ yields
+\[
+  \Ent(v^2) \;=\; \frac{\Ent(v_0^2) + \Ent(v_1^2)}{2} + \left(\eta\!\left(\frac{\E[v_0^2] + \E[v_1^2]}{2}\right) - \frac{\eta(\E[v_0^2]) + \eta(\E[v_1^2])}{2}\right).
+\]
+Applying~\eqref{eq:one-bit-jensen} to $(v_0^2, v_1^2)$ and then~\eqref{eq:one-bit-lsi} pointwise bounds the second term by $\E[(v_0 - v_1)^2/2] = 2I_1(v)$. Combining this with the induction hypothesis on $v_0, v_1$ and the recursion $I(v) = I_1(v) + \frac{1}{2}(I(v_0) + I(v_1))$ gives $\Ent(v^2) \le I(v_0) + I(v_1) + 2I_1(v) = 2I(v)$.
+\end{proof}
+
+\begin{lemma}[Exact Hypercube Edge Isoperimetry]\label{lem:edge-iso}
+For every $n \ge 0$ and every Boolean function $f : \{-1,1\}^n \to \{-1,1\}$ with $p := \Pr[f = -1] = \frac{1 - \E[f]}{2}$,
+\[
+  2\eta(p) \;\le\; (\ln 2)\,I(f).
+\]
+\end{lemma}
+\begin{proof}
+First we establish the one-bit midpoint inequality: for all $a, b \ge 0$,
+\begin{equation}\label{eq:midpoint-iso}
+  2\eta\!\left(\frac{a + b}{2}\right) - \eta(a) - \eta(b) \;\le\; (\ln 2)\,|a - b|.
+\end{equation}
+By symmetry assume $0 \le b \le a$ and set $m := (a + b)/2$. If $m = 0$, both sides vanish. If $m > 0$, set $u := (a - b)/(2m) \in [0, 1]$, so $a = m(1 + u)$ and $b = m(1 - u)$. Using $\eta(mr) = m\eta(r) + r\eta(m)$ gives
+\[
+  2\eta(m) - \eta(a) - \eta(b) \;=\; m\bigl((1 + u)\ln(1 + u) + (1 - u)\ln(1 - u)\bigr).
+\]
+Consider $\psi(u) := (1 + u)\ln(1 + u) + (1 - u)\ln(1 - u) - (2\ln 2)u$ on $[0, 1]$. It is continuous on $[0, 1]$, satisfies $\psi(0) = \psi(1) = 0$, and is strictly convex on $(0, 1)$ since $\psi''(u) = \frac{1}{1+u} + \frac{1}{1-u} = \frac{2}{1 - u^2} > 0$. Hence $\psi(u) \le 0$ for all $u \in [0, 1]$, and multiplying by $m$ gives $2\eta(m) - \eta(a) - \eta(b) \le (2\ln 2)mu = (\ln 2)(a - b)$, proving~\eqref{eq:midpoint-iso}.
+
+We now induct on $n$. For $n = 0$, $p \in \{0, 1\}$, so $2\eta(p) = 0 \le (\ln 2)I(f)$. For $n + 1$, let $f_0, f_1$ be the restrictions on coordinate $1$, with $p_0 = \Pr[f_0 = -1]$, $p_1 = \Pr[f_1 = -1]$, and $p = (p_0 + p_1)/2$. Since $(f_1(x) - f_0(x))/2 \in \{-1, 0, 1\}$ satisfies $|t| = t^2$,
+\[
+  |p_0 - p_1| \;=\; \left|\E\!\left[\frac{f_1 - f_0}{2}\right]\right| \;\le\; \E\!\left[\left|\frac{f_1 - f_0}{2}\right|\right] \;=\; \E\!\left[\left(\frac{f_1 - f_0}{2}\right)^2\right] \;=\; I_1(f).
+\]
+Applying~\eqref{eq:midpoint-iso} to $(p_0, p_1)$ and the induction hypothesis to $f_0$ and $f_1$ yields
+\[
+  2\eta(p) \;\le\; \eta(p_0) + \eta(p_1) + (\ln 2)|p_0 - p_1| \;\le\; (\ln 2)\!\left(\frac{I(f_0) + I(f_1)}{2} + I_1(f)\right) \;=\; (\ln 2)\,I(f). \qedhere
+\]
+\end{proof}
+
+\begin{proposition}[Universal Gross-LSI Coordinate-Cut Bound]\label{prop:gross-cut}
+Let $F : \{-1,1\}^m \times \{-1,1\}^k \to \{-1,1\}$ be Boolean. Write $I_X(F) := \sum_{i=1}^m I_i(F)$, $I_Y(F) := \sum_{j=1}^k I_{m+j}(F)$, $I_Y(F; W_X \neq \emptyset) := \sum_{S \neq \emptyset}\sum_{T \subseteq [k]} |T|\hat F(S, T)^2$, $Q := \sum_{S \neq \emptyset}\sum_{T \subseteq [k]} \hat F(S, T)^2$, and
+\[
+  \Delta(F; X, Y) \;:=\; H(F) - \E_{y \in \{-1,1\}^k}\bigl[H(F_{\cdot, y})\bigr] - \E_{x \in \{-1,1\}^m}\bigl[H(F_{x, \cdot})\bigr].
+\]
+\begin{enumerate}[nosep,label=(\roman*)]
+  \item If $Q > 0$, define probability distributions $s(T) := \sum_{S \subseteq [m]} \hat F(S, T)^2$ and $w(T) := Q^{-1}\sum_{S \neq \emptyset} \hat F(S, T)^2$ on $2^{[k]}$. Then
+  \begin{equation}\label{eq:cut-kl}
+    \Delta(F; X, Y) \;\le\; 2 I_X(F) + 2 I_Y(F; W_X \neq \emptyset) + Q\bigl(1 - \DKL(w \| s)\bigr).
+  \end{equation}
+  \item Without any hypothesis on $Q$,
+  \begin{equation}\label{eq:cut-asym-sym}
+    \Delta(F; X, Y) \;\le\; 3 I_X(F) + 2 I_Y(F; W_X \neq \emptyset), \qquad
+    \Delta(F; X, Y) \;\le\; \frac{5}{2}\,I(F).
+  \end{equation}
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+We first record two elementary inequalities.
+\begin{itemize}[nosep]
+  \item \emph{Slice $\eta$-gap via Gross LSI:} For any real function $h : \{-1,1\}^m \to \R$, let $a := (\E h)^2$, $s := \E[h^2]$, and $b := s - a = \mathrm{Var}(h) \ge 0$. We claim
+  \begin{equation}\label{eq:slice-eta}
+    \eta(a) - \E[\eta(h^2)] \;\le\; 2I(h) + b + \ind\{s > 0\}\,b\ln s.
+  \end{equation}
+  If $s = 0$, then $h \equiv 0$, $a = b = 0$, and~\eqref{eq:slice-eta} is $0 \le 2I(h)$. If $s > 0$, then $u := a/s \in [0, 1]$ satisfies $\eta(u) \le 1 - u$ (from $\ln(1/u) \le 1/u - 1$ for $u > 0$). By $\eta(a) = s\eta(u) + u\eta(s)$,
+  \[
+    \eta(a) - \eta(s) \;=\; s\eta(u) + (u - 1)\eta(s) \;\le\; s(1 - u) + (1 - u)s\ln s \;=\; b + b\ln s.
+  \]
+  Adding Gross's LSI $\eta(s) - \E[\eta(h^2)] = \Ent(h^2) \le 2I(h)$ (\Cref{lem:gross-lsi}) yields~\eqref{eq:slice-eta}.
+  \item \emph{Joint $\eta$-subadditivity:} For any nonnegative array $c(S, T)$ indexed by $(S, T) \in \mathcal{A} \times \mathcal{B}$ with positive total mass $Q = \sum_{S, T} c(S, T) > 0$ and marginals $p(S) = \sum_T c(S, T)$, $b(T) = \sum_S c(S, T)$, Gibbs' inequality $\DKL\bigl(c/Q \,\|\, (p/Q)\otimes (b/Q)\bigr) \ge 0$ multiplies by $Q$ to give
+  \begin{equation}\label{eq:joint-subadd}
+    \sum_{S \in \mathcal{A}}\sum_{T \in \mathcal{B}} \eta(c(S, T)) \;\le\; \sum_{S \in \mathcal{A}} \eta(p(S)) + \sum_{T \in \mathcal{B}} \eta(b(T)) - \eta(Q).
+  \end{equation}
+\end{itemize}
+
+Now suppose $Q > 0$, and set $c(S, T) := \hat F(S, T)^2$, $p(S) := \sum_T c(S, T)$ for $S \neq \emptyset$, $b(T) := \sum_{S \neq \emptyset} c(S, T)$, and $s(T) := c(\emptyset, T) + b(T)$. Split $H(F) = \sum_T \eta(\hat F(\emptyset, T)^2) + \sum_{S \neq \emptyset, T} \eta(c(S, T))$.
+\begin{enumerate}[nosep]
+  \item Applying~\eqref{eq:joint-subadd} to $c$ on $(2^{[m]} \setminus \{\emptyset\}) \times 2^{[k]}$ gives $\sum_{S \neq \emptyset, T} \eta(c(S, T)) \le \sum_{S \neq \emptyset} \eta(p(S)) + \sum_T \eta(b(T)) - \eta(Q)$.
+  \item For each $T \subseteq [k]$, consider $h_T(x) := \widehat{F_{x, \cdot}}(T)$. By block Fourier factorization, $\widehat{h_T}(S) = \hat F(S, T)$, so $\E[h_T] = \hat F(\emptyset, T)$, $\E[h_T^2] = s(T)$, $\mathrm{Var}(h_T) = b(T)$, and $\sum_T I(h_T) = \sum_{S, T} |S|\hat F(S, T)^2 = I_X(F)$. Summing~\eqref{eq:slice-eta} over $T \subseteq [k]$ and using $\sum_T b(T) = Q$ yields
+  \[
+    \sum_T \eta(\hat F(\emptyset, T)^2) - \E_x\bigl[H(F_{x, \cdot})\bigr] \;\le\; 2I_X(F) + Q + \sum_{T : s(T) > 0} b(T)\ln s(T).
+  \]
+  \item Since $\sum_T b(T) = Q$ and $b(T) \le s(T)$ (so $b(T) > 0 \implies s(T) > 0$), we have the exact KL cancellation
+  \begin{align*}
+    \sum_T \eta(b(T)) - \eta(Q) + \sum_{T : s(T) > 0} b(T)\ln s(T)
+    &\;=\; -\sum_{T : b(T) > 0} b(T)\ln\!\left(\frac{b(T)/Q}{s(T)}\right) \\
+    &\;=\; -Q\,\DKL(w \| s).
+  \end{align*}
+  \item For each $S \neq \emptyset$, consider $g_S(y) := \widehat{F_{\cdot, y}}(S)$. Then $\widehat{g_S}(T) = \hat F(S, T)$, $\E[g_S^2] = p(S)$, and $I(g_S) = \sum_T |T|\hat F(S, T)^2$. Applying Gross's LSI (\Cref{lem:gross-lsi}) to each $g_S$, summing over $S \neq \emptyset$, and dropping the nonnegative term $\E_y[\eta(\widehat{F_{\cdot,y}}(\emptyset)^2)] \ge 0$ gives
+  \[
+    \sum_{S \neq \emptyset} \eta(p(S)) - \E_y\bigl[H(F_{\cdot, y})\bigr] \;\le\; 2\sum_{S \neq \emptyset}\sum_T |T|\hat F(S, T)^2 \;=\; 2 I_Y(F; W_X \neq \emptyset).
+  \]
+\end{enumerate}
+Summing steps 1--4 proves~\eqref{eq:cut-kl}.
+
+For~(ii), if $Q > 0$ then $\DKL(w \| s) \ge 0$ (as $s$ and $w$ are probability distributions with $\mathrm{supp}(w) \subseteq \mathrm{supp}(s)$) and $Q = \sum_{S \neq \emptyset, T} \hat F(S, T)^2 \le \sum_{S, T} |S|\hat F(S, T)^2 = I_X(F)$, so~\eqref{eq:cut-kl} immediately gives $\Delta(F; X, Y) \le 3I_X(F) + 2I_Y(F; W_X \neq \emptyset)$. If $Q = 0$, then $\hat F(S, T) = 0$ for all $S \neq \emptyset$, so by Walsh inversion $\widehat{F_{x, \cdot}}(T) = \hat F(\emptyset, T)$ for every $x$, hence $H(F) = \E_x[H(F_{x, \cdot})]$ and $\Delta(F; X, Y) = -\E_y[H(F_{\cdot, y})] \le 0 \le 3I_X(F) + 2I_Y(F; W_X \neq \emptyset)$. Since $I_Y(F; W_X \neq \emptyset) \le I_Y(F)$, we obtain $\Delta(F; X, Y) \le 3I_X(F) + 2I_Y(F)$; swapping the roles of $X$ and $Y$ gives $\Delta(F; X, Y) \le 3I_Y(F) + 2I_X(F)$, and averaging the two yields $\Delta(F; X, Y) \le \frac{5}{2}(I_X(F) + I_Y(F)) = \frac{5}{2}I(F)$.
+\end{proof}
+
+\begin{proof}[Proof of \Cref{thm:gross-cut}]
+Part~(i) is \Cref{lem:gross-lsi,lem:edge-iso}. Part~(ii) follows from \Cref{prop:gross-cut}(ii) by permuting the coordinates of $[n]$ so that $A$ occupies the first $|A|$ positions and $A^c$ occupies the remaining $|A^c|$ positions (Fourier entropy and total influence are invariant under coordinate relabeling, and restricting $f$ to $A$ keeping the domain as $\{-1,1\}^n$ has the same Fourier entropy as the $|A|$-dimensional slice).
+
+For part~(iii), averaging part~(ii) over $A \sim \mathrm{Bern}(1/2)^n$ and using the distributional symmetry $A^c \stackrel{d}{=} A$ gives the $L = 1$ step
+\begin{equation}\label{eq:rr-step}
+  H(f) \;\le\; \frac{5}{2}\,I(f) + 2\,\E_{\rho \sim \mathcal{R}_{1/2}}\bigl[H(f_\rho)\bigr].
+\end{equation}
+We now induct on $L \ge 0$. For $L = 0$, $\mathcal{R}_1$ leaves all coordinates alive, so $H(f) = 0 + 1\cdot H(f)$. Assuming the bound for $L$, apply it to each restricted Boolean function $f|_{A, z_1}$ ($A \subseteq [n]$, $z_1 \in \{-1,1\}^n$):
+\[
+  H(f|_{A, z_1}) \;\le\; \frac{5}{2}\,L\,I(f|_{A, z_1}) + 2^L \sum_{B \subseteq [n]} \mu_{2^{-L}}(B)\,\E_{z_2}\bigl[H\bigl((f|_{A, z_1})|_{B, z_2}\bigr)\bigr].
+\]
+Observe three exact identities:
+\begin{enumerate}[nosep]
+  \item For every $A$ and $i \in [n]$, $\E_{z_1}[I_i(f|_{A, z_1})] = \ind\{i \in A\}\,I_i(f)$, so averaging over $A \sim \mathrm{Bern}(1/2)^n$ gives $\sum_A \mu_{1/2}(A)\E_{z_1}[I(f|_{A, z_1})] = \frac{1}{2}I(f)$.
+  \item Iterating subcube restriction gives $(f|_{A, z_1})|_{B, z_2} = f|_{A \cap B, \tilde z}$ where $\tilde z_i = (z_2)_i$ for $i \in A$ and $(z_1)_i$ for $i \notin A$; blending independent uniform $z_1, z_2$ preserves the uniform distribution on $\{-1,1\}^n$.
+  \item For independent $A \sim \mathrm{Bern}(1/2)^n$ and $B \sim \mathrm{Bern}(2^{-L})^n$, their intersection $C = A \cap B$ has law $\mathrm{Bern}(2^{-(L+1)})^n$: $\sum_{A, B : A \cap B = C} \mu_{1/2}(A)\mu_{2^{-L}}(B) = \mu_{2^{-(L+1)}}(C)$.
+\end{enumerate}
+Averaging the induction bound over $A \sim \mathrm{Bern}(1/2)^n$ and $z_1$, multiplying by $2$, and substituting into~\eqref{eq:rr-step} yields
+\begin{align*}
+  H(f) &\;\le\; \frac{5}{2}\,I(f) + 2\!\left(\frac{5}{2}L\cdot\frac{1}{2}I(f) + 2^L\,\E_{\rho \sim \mathcal{R}_{2^{-(L+1)}}}\bigl[H(f_\rho)\bigr]\right) \\
+  &\;=\; \frac{5}{2}(L + 1)\,I(f) + 2^{L+1}\,\E_{\rho \sim \mathcal{R}_{2^{-(L+1)}}}\bigl[H(f_\rho)\bigr]. \qedhere
+\end{align*}
+\end{proof}
+
+\section{Proof of \Cref{thm:uniform-dnf}}
+
+\emph{Conceptual overview.} To eliminate the $2^L$ blow-up in \Cref{thm:gross-cut}(iii) even when $I(f) \to 0$, we first prove a single-bit entropy-decrement bound proportional to $\Pr[g = -1]$, which inducts over any binary decision tree $T$ to give $H(T) \le C_1\,\E[\ind\{T(x)=-1\}\,\mathrm{depth}_T(x)]$ with $C_1 < 10.25$. Next, for any width-$\le w$ signed DNF under a $\mathrm{Bern}(p)^n$ random restriction, we run the canonical decision tree $\CDT$ and construct three explicit combinatorial injections from queried variables along its $-1$-accepting paths into pivotal boundary edges of $f$, bounding the expected negative depth by $O(p\,I(f))$ uniformly in $I(f)$. Setting $L = \lceil\log_2(4w)\rceil$ ($p = 2^{-L} \le \frac{1}{4w}$) cancels $2^L \cdot p = 1$ identically and proves \Cref{thm:uniform-dnf}.
+
+\begin{lemma}[Single-Bit Negative-Probability Entropy Decrement]\label{lem:1bit-negprob}
+For every $n \ge 0$, every coordinate $i \in [n + 1]$, and every Boolean function $g : \{-1,1\}^{n+1} \to \{-1,1\}$ with $q_0 := \Pr[g = -1] = \frac{1 - \E[g]}{2}$,
+\[
+  \Delta_i(g) \;:=\; H(g) - \frac{H(g|_{x_i = +1}) + H(g|_{x_i = -1})}{2} \;\le\; \left(6 + 4\ln 2 + \frac{4}{e}\right)q_0 \;<\; 10.25\,q_0.
+\]
+\end{lemma}
+\begin{proof}
+For each subset $S \subseteq [n+1] \setminus \{i\}$, write $u_S := \hat g(S)$ and $v_S := \hat g(S \cup \{i\})$. By the one-bit restriction Walsh identity, $\widehat{g|_{x_i = +1}}(S) = u_S + v_S$ and $\widehat{g|_{x_i = -1}}(S) = u_S - v_S$. Grouping the Fourier sum of $H(g)$ into pairs $(S, S \cup \{i\})$ gives the exact decomposition $\Delta_i(g) = H(B_i \mid T_i) + I(T_i; X_i)$, where
+\begin{align*}
+  H(B_i \mid T_i) &\;:=\; \sum_{S \not\ni i} \bigl(\eta(u_S^2) + \eta(v_S^2) - \eta(u_S^2 + v_S^2)\bigr), \\
+  I(T_i; X_i) &\;:=\; \sum_{S \not\ni i} \left(\eta(u_S^2 + v_S^2) - \frac{\eta((u_S + v_S)^2) + \eta((u_S - v_S)^2)}{2}\right).
+\end{align*}
+We bound the two parts separately:
+\begin{enumerate}[nosep]
+  \item \emph{Bounding $I(T_i; X_i) \le 4q_0$:} For each $S \not\ni i$, apply the one-bit Gross LSI~\eqref{eq:one-bit-lsi} to $a = u_S + v_S$ and $b = u_S - v_S$. Since $(a^2 + b^2)/2 = u_S^2 + v_S^2$ and $(a - b)^2/2 = 2v_S^2$, summing over $S \not\ni i$ yields $I(T_i; X_i) \le 2\sum_{S \not\ni i} v_S^2 = 2I_i(g)$. Pointwise, $(D_i g(x))^2 \le \ind\{g(x) = -1\} + \ind\{g(x^{\oplus i}) = -1\}$ (checking all four values in $\{-1,1\}^2$), so taking expectations gives $I_i(g) \le 2q_0$ and hence $I(T_i; X_i) \le 4q_0$.
+  \item \emph{Bounding $H(B_i \mid T_i)$ for $S \neq \emptyset$:} For all $r, s \ge 0$, applying $\ln\frac{r+s}{2r} \le \frac{r+s}{2r} - 1$ (when $r > 0$) and adding the symmetric inequality for $s$ yields $\eta(r) + \eta(s) - \eta(r + s) \le (r + s)\ln 2$. Summing over $S \neq \emptyset$ ($i \notin S$) and using Parseval's identity
+  \[
+    \sum_{\substack{S \not\ni i \\ S \neq \emptyset}} (u_S^2 + v_S^2) \;\le\; 1 - u_\emptyset^2 \;=\; 1 - (1 - 2q_0)^2 \;=\; 4q_0(1 - q_0) \;\le\; 4q_0
+  \]
+  gives $\sum_{S \not\ni i,\, S \neq \emptyset} (\eta(u_S^2) + \eta(v_S^2) - \eta(u_S^2 + v_S^2)) \le (4\ln 2)\,q_0$.
+  \item \emph{Bounding the $S = \emptyset$ term of $H(B_i \mid T_i)$:} Set $a := u_\emptyset = \hat g(\emptyset)$ and $d := v_\emptyset = \hat g(\{i\})$, so $a^2 + d^2 \le 1$ by Parseval. First, for any $t, u \ge 0$ with $t + u \le 1$, we have $\eta(t) - \eta(t + u) \le u$: if $t = 0$ this is $-\eta(u) \le u$, while if $t > 0$ then $t\ln((t+u)/t) \le u$ and $u\ln(t+u) \le 0$. Thus $\eta(a^2) - \eta(a^2 + d^2) \le d^2$. Letting $q_{i,0} := \Pr[g|_{x_i = +1} = -1]$ and $q_{i,1} := \Pr[g|_{x_i = -1} = -1]$ in $[0, 1]$ with $(q_{i,0} + q_{i,1})/2 = q_0$, we have
+  \[
+    d \;=\; \frac{\E[g|_{x_i = +1}] - \E[g|_{x_i = -1}]}{2} \;=\; q_{i,1} - q_{i,0},
+  \]
+  hence $|d| \le \min(1, 2q_0)$ and therefore $d^2 \le |d| \le 2q_0$. Second, for every $r \ge 0$, $\eta(r) \le 1/e$ (since $r\ln(1/(er)) \le r(\frac{1}{er} - 1) = \frac{1}{e} - r$ for $r > 0$), so $\eta(d^2) = 2|d|\eta(|d|) \le \frac{2}{e}|d| \le \frac{4}{e}q_0$. Adding the two bounds gives $\eta(a^2) + \eta(d^2) - \eta(a^2 + d^2) \le (2 + 4/e)\,q_0$.
+\end{enumerate}
+Summing steps 1--3 yields $\Delta_i(g) \le (6 + 4\ln 2 + 4/e)\,q_0$. Since $\ln 2 < 0.693148$ and $e > 2.718281$, $6 + 4\ln 2 + 4/e < 10.2442 < 10.25$.
+\end{proof}
+
+\begin{lemma}[On-Path Decision-Tree Negative-Depth Entropy Bound]\label{lem:dtree-negdepth}
+Let $T$ be any valid binary decision tree on $\{-1,1\}^n$ (meaning every leaf is labeled in $\{-1, 1\}$ and no root-to-leaf path queries the same coordinate twice), and let $\mathrm{depth}_T(x)$ denote the number of queries made on input $x$. Then
+\[
+  H(T) \;\le\; C_1\,\E_x\bigl[\ind\{T(x) = -1\}\,\mathrm{depth}_T(x)\bigr], \qquad C_1 \;:=\; 6 + 4\ln 2 + \frac{4}{e} \;<\; 10.25.
+\]
+\end{lemma}
+\begin{proof}
+We induct on the structure of $T$. If $T$ is a leaf, $T$ is constant, so $H(T) = 0$ and $\mathrm{depth}_T \equiv 0$. Suppose $T$ branches at the root on coordinate $i$ into valid subtrees $T_0$ (for $x_i = +1$) and $T_1$ (for $x_i = -1$), neither of which queries $i$. Since $T|_{x_i = +1}$ and $T_0$ agree on all coordinates other than $i$ and $T_0$ does not depend on $i$, we have $H(T|_{x_i = +1}) = H(T_0)$, and similarly $H(T|_{x_i = -1}) = H(T_1)$. By \Cref{lem:1bit-negprob} and the induction hypothesis on $T_0$ and $T_1$,
+\begin{align*}
+  H(T) &\;\le\; C_1\Pr[T = -1] + \frac{H(T_0) + H(T_1)}{2} \\
+  &\;\le\; C_1\!\left(\Pr[T = -1] + \frac{\E[\ind\{T_0 = -1\}\,\mathrm{depth}_{T_0}] + \E[\ind\{T_1 = -1\}\,\mathrm{depth}_{T_1}]}{2}\right).
+\end{align*}
+Because $\mathrm{depth}_T(x) = 1 + \mathrm{depth}_{T_0}(x)$ when $x_i = +1$ and $1 + \mathrm{depth}_{T_1}(x)$ when $x_i = -1$, and neither $T_0$ nor $T_1$ depends on $x_i$, the parenthesized quantity equals $\E_x[\ind\{T(x) = -1\}\,\mathrm{depth}_T(x)]$.
+\end{proof}
+
+We now construct the canonical decision tree and prove the three boundary injections. Let $C = (c_1, \dots, c_m)$ be a width-$\le w$ signed DNF computing $f : \{-1,1\}^n \to \{-1,1\}$ ($f(x) = +1$ iff some $c \in C$ holds at $x$). Given a set of alive coordinates $F \subseteq [n]$ and a background assignment $z \in \{-1,1\}^n$, call a clause $c \in C$ \emph{falsified under $(F, z)$} if there exists $i \in \mathrm{vars}(c) \setminus F$ with $z_i \neq \mathrm{val}(c)_i$. Define the canonical decision tree $\CDT(C, F, z)$ recursively on $|F|$:
+\begin{itemize}[nosep]
+  \item Find the first clause $c \in C$ that is not falsified under $(F, z)$.
+  \item If no such clause exists, return the leaf $-1$.
+  \item If $V := \mathrm{vars}(c) \cap F = \emptyset$, return the leaf $+1$.
+  \item Otherwise, query all coordinates in $V$ in fixed order, updating $z$ along each branch, and recursively attach $\CDT(C, F \setminus V, z')$ at each leaf $z'$.
+\end{itemize}
+Clearly $\CDT(C, F, z)$ is a valid decision tree computing $f|_{F, z}$, querying only coordinates in $F$, and depending on $z$ only through $z|_{F^c}$. Along an input $x \in \{-1,1\}^n$, $\CDT(C, F, x)$ visits a finite sequence of \emph{stages} $(c_0, V_0), \dots, (c_{r-1}, V_{r-1})$ ($r = r(x, F) \le n$), where the sets $V_a \subseteq F$ are nonempty and pairwise disjoint, $V_a = \mathrm{vars}(c_a) \cap (F \setminus V_{<a})$ with $V_{<a} := \bigcup_{b < a} V_b$, and $\mathrm{depth}_{\CDT(C, F, x)}(x) = \sum_{a=0}^{r-1} |V_a|$.
+
+\begin{lemma}[Prefix Preservation for $\CDT$]\label{lem:cdt-prefix}
+Suppose $\CDT(C, F, x)$ has length $r(x, F) > a$ with stages $(c_0, V_0), \dots, (c_a, V_a)$. Let $\tilde F \subseteq F$ and $\tilde x \in \{-1,1\}^n$ satisfy:
+\begin{enumerate}[nosep,label=(\arabic*)]
+  \item $\tilde x_i = x_i$ for all $i \in F^c \cup V_{<a}$, and $V_{<a} \subseteq \tilde F$;
+  \item $c_a$ is not falsified under $(\tilde F \setminus V_{<a}, \tilde x)$, and $\mathrm{vars}(c_a) \cap (\tilde F \setminus V_{<a}) \neq \emptyset$.
+\end{enumerate}
+Then $\CDT(C, \tilde F, \tilde x)$ has length $> a$, agrees on stages $0, \dots, a-1$, and selects the same $a$-th clause $\tilde c_a = c_a$ with queried set $\tilde V_a = \mathrm{vars}(c_a) \cap (\tilde F \setminus V_{<a})$.
+\end{lemma}
+\begin{proof}
+Induct on $a$. For $a = 0$, $V_{<0} = \emptyset$. Every clause $c$ preceding $c_0$ in $C$ is falsified under $(F, x)$, meaning some $i \in \mathrm{vars}(c) \setminus F \subseteq \mathrm{vars}(c) \setminus \tilde F$ has $\tilde x_i = x_i \neq \mathrm{val}(c)_i$, so $c$ remains falsified under $(\tilde F, \tilde x)$. By~(2), $c_0$ is not falsified under $(\tilde F, \tilde x)$ and $\mathrm{vars}(c_0) \cap \tilde F \neq \emptyset$, so stage $0$ of $\CDT(C, \tilde F, \tilde x)$ selects $(c_0, \mathrm{vars}(c_0) \cap \tilde F)$.
+
+For $a + 1$, by~(1) we have $V_0 \subseteq \tilde F \subseteq F$ and $\tilde x = x$ on $F^c \cup V_0$. Every clause preceding $c_0$ remains falsified under $(\tilde F, \tilde x)$ as above. Moreover, $\mathrm{vars}(c_0) \cap F = V_0 \subseteq \tilde F$ implies $\mathrm{vars}(c_0) \setminus \tilde F = \mathrm{vars}(c_0) \setminus F$, so $c_0$ is not falsified under $(\tilde F, \tilde x)$ and $\mathrm{vars}(c_0) \cap \tilde F = V_0 \neq \emptyset$. Hence stage $0$ of $\CDT(C, \tilde F, \tilde x)$ selects the exact same pair $(c_0, V_0)$, and applying the induction hypothesis to $(F \setminus V_0, x)$ and $(\tilde F \setminus V_0, \tilde x)$ at index $a$ completes the proof.
+\end{proof}
+
+\begin{proposition}[Canonical-Path Boundary Injections]\label{prop:cdt-negdepth}
+Let $C$ be a width-$\le w$ signed DNF ($w \ge 1$) computing $f : \{-1,1\}^n \to \{-1,1\}$. For every $p \in [0, 1)$,
+\begin{equation}\label{eq:cdt-negdepth}
+\begin{aligned}
+  &\sum_{F \subseteq [n]} \mu_p(F)\,\E_x\!\left[\ind\{f(x) = -1\}\,\mathrm{depth}_{\CDT(C, F, x)}(x)\right] \\
+  &\qquad\le\; \left(\frac{1}{2} + \frac{1}{2}\left(1 + \frac{2(w - 1)p}{1 - p}\right)(1 + p)^{w - 1}\right) p\,I(f).
+\end{aligned}
+\end{equation}
+\end{proposition}
+\begin{proof}
+Fix $(x, F)$ with $f(x) = -1$, and consider each stage $(c_a, V_a)$ ($0 \le a < r(x, F)$). Partition $V_a = G_a \sqcup S_a$, where
+\[
+  G_a \;:=\; \{z \in V_a : x_z = \mathrm{val}(c_a)_z\}, \qquad
+  S_a \;:=\; \{z \in V_a : x_z \neq \mathrm{val}(c_a)_z\}.
+\]
+Because $c_a$ was not falsified outside $F \setminus V_{<a}$, every literal of $c_a$ outside $V_a$ already matches $x$. Since $f(x) = -1$, $c_a$ cannot hold at $x$, so $S_a \neq \emptyset$ and flipping every coordinate in $S_a$ satisfies $c_a$ (hence $f(x^{\oplus S_a}) = +1$). Let $s_a^{\min} := \min S_a$ and $S_a^{\mathrm{rest}} := S_a \setminus \{s_a^{\min}\}$, further partitioned into
+\[
+  S_a^{(1)} \;:=\; \{z \in S_a^{\mathrm{rest}} : f(x^{\oplus z}) = +1\}, \qquad
+  S_a^{(0)} \;:=\; \{z \in S_a^{\mathrm{rest}} : f(x^{\oplus z}) = -1\}.
+\]
+Then $|V_a| = 1 + |S_a^{(1)}| + |G_a| + |S_a^{(0)}|$, so summing over $0 \le a < r(x, F)$ gives
+\begin{equation}\label{eq:depth-decomp}
+  \mathrm{depth}_{\CDT(C, F, x)}(x) \;=\; r(x, F) + \sum_{a=0}^{r-1} |S_a^{(1)}| + \sum_{a=0}^{r-1} |G_a| + \sum_{a=0}^{r-1} |S_a^{(0)}|.
+\end{equation}
+Let $R := \sum_{F \subseteq [n]} \mu_p(F)\,\E_x[\ind\{f(x) = -1\}\,r(x, F)]$. We bound the expectations of all four terms.
+
+\emph{1. Stage count $R$ (Injection $\Phi_1$).} Let $\mathcal{D}_1 := \{(x, F, a) : f(x) = -1,\; 0 \le a < r(x, F)\}$. For each $(x, F, a) \in \mathcal{D}_1$, since $S_a \neq \emptyset$ satisfies $f(x^{\oplus S_a}) = +1$, pick a minimum-cardinality subset $U \subseteq S_a$ such that $f(x^{\oplus U}) = +1$. Because $f(x) = -1$, $U$ is nonempty. Set $v := \max U$, $W := U \setminus \{v\}$, $x' := x^{\oplus W}$, and $F' := F \setminus U$, and define
+\[
+  \Phi_1(x, F, a) \;:=\; (x', v, W, F').
+\]
+We verify injectivity and image structure:
+\begin{itemize}[nosep]
+  \item \emph{Injectivity:} From $(x', v, W, F')$ we recover $U = W \cup \{v\}$, $x = (x')^{\oplus W}$, and $F = F' \cup U$ (since $U \subseteq S_a \subseteq V_a \subseteq F$). Once $(x, F)$ is known, $v \in V_a$ uniquely identifies $a$ because the stage sets $V_0, \dots, V_{r-1}$ are pairwise disjoint.
+  \item \emph{Codomain:} Since $W \subsetneq U$, minimality of $U$ gives $f(x') = -1$ while $f((x')^{\oplus v}) = f(x^{\oplus U}) = +1$, so $(x', v)$ is a $(-1 \to +1)$ pivotal pair. Let $c^*$ be the first clause of $C$ satisfied at $(x')^{\oplus v} = x^{\oplus U}$. Then $v \in \mathrm{vars}(c^*)$ (otherwise $c^*$ already holds at $x'$, contradicting $f(x') = -1$). Moreover, $U \subseteq \mathrm{vars}(c^*)$: setting $Q := U \cap \mathrm{vars}(c^*)$, the strings $x^{\oplus Q}$ and $x^{\oplus U}$ agree on $\mathrm{vars}(c^*)$, so $c^*$ holds at $x^{\oplus Q}$ and $f(x^{\oplus Q}) = +1$, forcing $Q = U$ by minimality of $U$. Hence $W \subseteq \mathrm{vars}(c^*) \setminus \{v\}$ (a set of size at most $w - 1$) and $F' \subseteq (W \cup \{v\})^c$.
+\end{itemize}
+Because $\Phi_1$ is injective and $F = F' \sqcup (W \cup \{v\})$, summing $\mu_p(F)$ over $\mathcal{D}_1$ gives
+\begin{align*}
+  R \;=\; \frac{1}{2^n}\sum_{(x, F, a) \in \mathcal{D}_1} \mu_p(F)
+  &\;\le\; \frac{1}{2^n}\sum_{\substack{(x', v) : f(x') = -1 \\ f((x')^{\oplus v}) = +1}}
+    \sum_{W \subseteq \mathrm{vars}(c^*(x', v)) \setminus \{v\}}
+    \sum_{F' \subseteq (W \cup \{v\})^c} \mu_p\bigl(F' \cup W \cup \{v\}\bigr).
+\end{align*}
+For fixed $W$ with $v \notin W$, $\sum_{F' \subseteq (W \cup \{v\})^c} \mu_p(F' \cup W \cup \{v\}) = p^{|W| + 1}$. Summing over $W \subseteq \mathrm{vars}(c^*) \setminus \{v\}$ yields $p(1 + p)^{|\mathrm{vars}(c^*)\setminus\{v\}|} \le p(1 + p)^{w - 1}$. Finally, by flip symmetry, the expected count of $(-1 \to +1)$ pivotal pairs $(x', v)$ equals $\frac{1}{2}I(f)$, giving
+\begin{equation}\label{eq:R-bound}
+  R \;\le\; \frac{1}{2}\,p\,(1 + p)^{w - 1}\,I(f).
+\end{equation}
+
+\emph{2. Pivotal extra falsified literals $S_a^{(1)}$.} Because $S_a^{(1)} \subseteq V_a \subseteq F$ and the sets $V_a$ are pairwise disjoint, $\sum_{a=0}^{r-1} |S_a^{(1)}| \le |\{v \in F : f(x^{\oplus v}) = +1\}|$. Averaging over $F \sim \mathrm{Bern}(p)^n$ and $x$ yields
+\begin{equation}\label{eq:S1-bound}
+\begin{aligned}
+  \sum_{F \subseteq [n]} \mu_p(F)\,\E_x\!\left[\ind\{f(x) = -1\}\sum_{a=0}^{r-1} |S_a^{(1)}|\right]
+  &\;\le\; \E_x\!\left[\sum_{v=1}^n p\,\ind\{f(x) = -1 \wedge f(x^{\oplus v}) = +1\}\right] \\
+  &\;=\; \frac{1}{2}\,p\,I(f).
+\end{aligned}
+\end{equation}
+
+\emph{3. Satisfied literals $G_a$ and non-pivotal falsified literals $S_a^{(0)}$ (Injections $\Phi_2$ and $\Phi_3$).} Define the shared codomain
+\[
+  \mathcal{M} \;:=\; \bigl\{(\tilde x, \tilde F, a, z) : f(\tilde x) = -1,\; 0 \le a < r(\tilde x, \tilde F),\; z \in \mathrm{vars}(\tilde c_a) \setminus \tilde V_a\bigr\}.
+\]
+Since $|\mathrm{vars}(\tilde c_a)| \le w$ and $|\tilde V_a| \ge 1$, every stage contributes at most $w - 1$ choices of $z$, so
+\begin{equation}\label{eq:codom-bound}
+  \frac{1}{2^n}\sum_{(\tilde x, \tilde F, a, z) \in \mathcal{M}} \mu_p(\tilde F) \;\le\; (w - 1)\,R.
+\end{equation}
+Notice also that whenever $z \in F$ and $p < 1$, $\mu_p(F) = \frac{p}{1 - p}\,\mu_p(F \setminus \{z\})$.
+\begin{itemize}[nosep]
+  \item \emph{Injection $\Phi_2$:} On $\mathcal{D}_2 := \{(x, F, a, z) : f(x) = -1,\; 0 \le a < r(x, F),\; z \in G_a\}$, define $\Phi_2(x, F, a, z) := (x, F \setminus \{z\}, a, z)$. Because $z \in V_a \subseteq F$ is disjoint from $V_{<a}$, setting $\tilde F = F \setminus \{z\}$ and $\tilde x = x$ satisfies hypothesis~(1) of \Cref{lem:cdt-prefix}. Since $x_z = \mathrm{val}(c_a)_z$, removing $z$ from $F$ does not falsify $c_a$, and since $s_a^{\min} \in S_a$ differs from $z \in G_a$, $s_a^{\min} \in \mathrm{vars}(c_a) \cap (\tilde F \setminus V_{<a})$ keeps $\tilde V_a$ nonempty. By \Cref{lem:cdt-prefix}, $\Phi_2(x, F, a, z) \in \mathcal{M}$. Clearly $\Phi_2$ is injective ($F = \tilde F \cup \{z\}$), so~\eqref{eq:codom-bound} gives
+  \[
+    \sum_{F \subseteq [n]} \mu_p(F)\,\E_x\!\left[\ind\{f(x) = -1\}\sum_{a=0}^{r-1} |G_a|\right]
+    \;=\; \frac{p}{1 - p}\cdot\frac{1}{2^n}\sum_{t \in \mathcal{D}_2} \mu_p(\Phi_2(t)_{\tilde F})
+    \;\le\; \frac{(w - 1)p}{1 - p}\,R.
+  \]
+  \item \emph{Injection $\Phi_3$:} On $\mathcal{D}_3 := \{(x, F, a, z) : f(x) = -1,\; 0 \le a < r(x, F),\; z \in S_a^{(0)}\}$, define $\Phi_3(x, F, a, z) := (x^{\oplus z}, F \setminus \{z\}, a, z)$. Here $f(x^{\oplus z}) = -1$ by definition of $S_a^{(0)}$, $z \in V_a \subseteq F$ is disjoint from $V_{<a}$, and $x^{\oplus z}$ agrees with $x$ on $F^c \cup V_{<a}$. Because $z \in S_a$, flipping $z$ makes $(x^{\oplus z})_z = \mathrm{val}(c_a)_z$, so fixing $z$ outside $\tilde F = F \setminus \{z\}$ does not falsify $c_a$. Because $z \in S_a^{\mathrm{rest}} = S_a \setminus \{s_a^{\min}\}$, we have $z \neq s_a^{\min}$, so $s_a^{\min} \in \mathrm{vars}(c_a) \cap (\tilde F \setminus V_{<a})$ again keeps $\tilde V_a$ nonempty. By \Cref{lem:cdt-prefix}, $\Phi_3(x, F, a, z) \in \mathcal{M}$. Since $\Phi_3$ is injective ($x = \tilde x^{\oplus z}$ and $F = \tilde F \cup \{z\}$),~\eqref{eq:codom-bound} yields
+  \[
+    \sum_{F \subseteq [n]} \mu_p(F)\,\E_x\!\left[\ind\{f(x) = -1\}\sum_{a=0}^{r-1} |S_a^{(0)}|\right]
+    \;\le\; \frac{(w - 1)p}{1 - p}\,R.
+  \]
+\end{itemize}
+
+Substituting~\eqref{eq:R-bound}, \eqref{eq:S1-bound}, and the $\Phi_2, \Phi_3$ bounds into~\eqref{eq:depth-decomp} yields
+\[
+  \sum_{F \subseteq [n]} \mu_p(F)\,\E_x\!\left[\ind\{f(x) = -1\}\,\mathrm{depth}_{\CDT(C, F, x)}(x)\right]
+  \;\le\; \frac{1}{2}p\,I(f) + \left(1 + \frac{2(w - 1)p}{1 - p}\right)R,
+\]
+and applying~\eqref{eq:R-bound} gives~\eqref{eq:cdt-negdepth}.
+\end{proof}
+
+\begin{proof}[Proof of \Cref{thm:uniform-dnf}]
+First suppose $f$ is computed by a width-$\le w$ signed DNF $C$ ($w \ge 1$). Set $L := \lceil\log_2(4w)\rceil$ and $p := 2^{-L}$, so $p \le \frac{1}{4w} \le \frac{1}{4}$. For every $F \subseteq [n]$ and $z \in \{-1,1\}^n$, $\CDT(C, F, z)$ is a valid decision tree for $f|_{F, z}$ depending on $z$ only outside $F$ and querying only inside $F$. Therefore, applying \Cref{lem:dtree-negdepth} to $\CDT(C, F, z)$ and blending $x|_F$ with $z|_{F^c}$ (which preserves uniformity on $\{-1,1\}^n$) gives
+\begin{align*}
+  \E_z\bigl[H(f|_{F, z})\bigr]
+  &\;\le\; C_1\,\E_z\E_x\!\left[\ind\{f|_{F, z}(x) = -1\}\,\mathrm{depth}_{\CDT(C, F, z)}(x)\right] \\
+  &\;=\; C_1\,\E_x\!\left[\ind\{f(x) = -1\}\,\mathrm{depth}_{\CDT(C, F, x)}(x)\right].
+\end{align*}
+Summing against $\mu_p(F)$ and applying \Cref{prop:cdt-negdepth} yields
+\[
+  \E_{\rho \sim \mathcal{R}_p}\bigl[H(f_\rho)\bigr]
+  \;\le\; C_1\!\left(\frac{1}{2} + \frac{1}{2}\left(1 + \frac{2(w - 1)p}{1 - p}\right)(1 + p)^{w - 1}\right) p\,I(f).
+\]
+Since $(w - 1)p \le wp \le \frac{1}{4}$ and $1 - p \ge \frac{3}{4}$, we have
+\[
+  (1 + p)^{w - 1} \;\le\; e^{(w - 1)p} \;\le\; e^{1/4} \;\le\; \frac{4}{3}
+  \quad\text{(as $e^{-1/4} \ge 1 - \tfrac{1}{4} = \tfrac{3}{4}$)}, \qquad
+  \frac{2(w - 1)p}{1 - p} \;\le\; \frac{1/2}{3/4} \;=\; \frac{2}{3}.
+\]
+Hence the bracket is at most $\frac{1}{2} + \frac{1}{2}\bigl(1 + \frac{2}{3}\bigr)\cdot\frac{4}{3} = \frac{1}{2} + \frac{10}{9} = \frac{29}{18}$. Multiplying by $2^L$, the factor $2^L \cdot p = 1$ cancels identically, and $C_1 \cdot \frac{29}{18} < 10.25 \cdot \frac{29}{18} = 16.513\overline{8} < 17$. Substituting into \Cref{thm:gross-cut}(iii) gives
+\[
+  H(f) \;\le\; \frac{5}{2}L\,I(f) + 17\,I(f) \;=\; \left(\frac{5}{2}\lceil\log_2(4w)\rceil + 17\right)I(f).
+\]
+
+If $f$ is a width-$\le w$ signed CNF, then $-f$ is a width-$\le w$ signed DNF, and negating $f$ leaves every $\hat f(S)^2$ (hence both $H(f)$ and $I(f)$) unchanged. Finally, if $f$ is any Boolean function satisfying $\min(C_0(f), C_1(f)) \le w$, replace $f$ with $-f$ if necessary so that $C_1(f) \le w$. For each $x \in \{-1,1\}^n$ with $f(x) = +1$, choose a certificate $U_x \subseteq [n]$ of size $|U_x| \le w$ fixing $f$ to $+1$, and form the clause $c_x := (U_x, x)$. The finite list $C := (c_x)_{f(x) = +1}$ is a width-$\le w$ signed DNF computing $f$ identically, so the DNF bound applies.
+\end{proof}
+
+\section{Proof of \Cref{thm:f2-poly}}
+
+\emph{Conceptual overview.} Viewing the Fourier distribution $\hat f(S)^2$ on $2^{[n]}$ against the product of its coordinate marginals $I_i(f)$ yields Shannon subadditivity $H(f) \le \sum_i h_e(I_i(f))$ in one line from Gibbs' inequality. For a Boolean phase $f = (-1)^P$ of an $\F_2$-polynomial $P$, the $i$-th influence equals $\Pr[\partial_i P = 1]$, which is bounded below by $2^{-(D_i(P) - 1)}$ via an inductive $\F_2$ Schwartz--Zippel lemma whenever $D_i(P) \ge 2$ (and vanishes from $h_e(I_i(f))$ when $D_i(P) \le 1$). Monotonicity of $t \mapsto h_e(t)/t$ on $(0, 1]$ converts this lower bound immediately into the mixed-degree, general-degree, quadratic, and cubic inequalities.
+
+\begin{lemma}[Shannon Subadditivity of Fourier Entropy]\label{lem:shannon-subadd}
+For every Boolean function $f : \{-1,1\}^n \to \{-1,1\}$, $H(f) \le \sum_{i=1}^n h_e(I_i(f))$.
+\end{lemma}
+\begin{proof}
+Set $p(S) := \hat f(S)^2$ and $a_i := I_i(f) = \sum_{S \ni i} p(S) \in [0, 1]$, so $1 - a_i = \sum_{S \not\ni i} p(S)$. Define the product distribution $q(S) := \prod_{i \in S} a_i \prod_{i \notin S} (1 - a_i)$ on $2^{[n]}$. Expanding $\prod_{i=1}^n (a_i + (1 - a_i)) = 1$ gives $\sum_S q(S) = 1$, and whenever $p(S) > 0$ we have $a_i \ge p(S) > 0$ for $i \in S$ and $1 - a_i \ge p(S) > 0$ for $i \notin S$, hence $q(S) > 0$. By Gibbs' inequality,
+\begin{align*}
+  0 \;\le\; \DKL(p \| q)
+  &\;=\; \sum_{S : p(S) > 0} p(S)\ln p(S) - \sum_{S : p(S) > 0} p(S)\!\left(\sum_{i \in S} \ln a_i + \sum_{i \notin S} \ln(1 - a_i)\right) \\
+  &\;=\; -H(f) - \sum_{i=1}^n \bigl(a_i\ln a_i + (1 - a_i)\ln(1 - a_i)\bigr)
+   \;=\; \sum_{i=1}^n h_e(I_i(f)) - H(f). \qedhere
+\end{align*}
+\end{proof}
+
+\begin{lemma}[$\F_2$-ANF Schwartz--Zippel Lemma]\label{lem:f2-sz}
+Let $P \subseteq 2^{[n]}$ be a nonempty collection of monomials representing the multilinear polynomial $P(y) := \sum_{M \in P} \prod_{i \in M} y_i \in \F_2[y_1, \dots, y_n]$. If $|M| \le d$ for every $M \in P$, then $\Pr_{y \in \F_2^n}[P(y) = 1] \ge 2^{-d}$.
+\end{lemma}
+\begin{proof}
+We induct on $d \ge 0$. If $d = 0$, then $P = \{\emptyset\}$, so $P(y) \equiv 1$ and $\Pr[P = 1] = 1 = 2^0$. For $d + 1$, if every $M \in P$ is empty then the $d = 0$ case gives $\Pr[P = 1] = 1 \ge 2^{-(d+1)}$. Otherwise, pick a nonempty $M_0 \in P$ and a coordinate $i \in M_0$. The discrete $\F_2$-derivative $\partial_i P := \{M \setminus \{i\} : M \in P,\; i \in M\}$ is nonempty (containing $M_0 \setminus \{i\}$), has degree at most $d$, and satisfies $\partial_i P(y) = P(y) \oplus P(y^{\oplus i})$ for all $y \in \F_2^n$. Hence $\ind\{\partial_i P(y) = 1\} \le \ind\{P(y) = 1\} + \ind\{P(y^{\oplus i}) = 1\}$ pointwise; taking expectations over uniform $y \in \F_2^n$ and applying the induction hypothesis to $\partial_i P$ yields $2\Pr[P = 1] \ge \Pr[\partial_i P = 1] \ge 2^{-d}$, so $\Pr[P = 1] \ge 2^{-(d+1)}$.
+\end{proof}
+
+\begin{proof}[Proof of \Cref{thm:f2-poly}]
+First, the function $g(t) := h_e(t)/t$ is continuous on $(0, 1]$ and differentiable on $(0, 1)$ with
+\[
+  g'(t) \;=\; \frac{d}{dt}\!\left(-\ln t - \frac{1 - t}{t}\ln(1 - t)\right) \;=\; \frac{\ln(1 - t)}{t^2} \;<\; 0,
+\]
+so $t \mapsto h_e(t)/t$ is strictly decreasing on $(0, 1]$. Next, for $f = (-1)^P$ and each coordinate $i \in [n]$, $f(y) \neq f(y^{\oplus i})$ holds if and only if $\partial_i P(y) = 1$, so $I_i(f) = \Pr[\partial_i P = 1]$. Consider the three cases for $d_i := D_i(P)$:
+\begin{itemize}[nosep]
+  \item If $d_i = 0$, then $x_i$ appears in no monomial of $P$, so $\partial_i P = \emptyset$, $I_i(f) = 0$, and $h_e(I_i(f)) = 0$.
+  \item If $d_i = 1$, then $\partial_i P = \{\emptyset\}$, so $I_i(f) = 1$ and $h_e(I_i(f)) = 0$.
+  \item If $d_i \ge 2$, then $\partial_i P$ is nonempty of degree at most $d_i - 1$, so \Cref{lem:f2-sz} gives $2^{-(d_i - 1)} \le I_i(f) \le 1$. By monotonicity of $h_e(t)/t$,
+  \[
+    h_e(I_i(f)) \;\le\; \frac{h_e(2^{-(d_i - 1)})}{2^{-(d_i - 1)}}\,I_i(f) \;=\; 2^{d_i - 1} h_e\!\left(2^{-(d_i - 1)}\right) I_i(f).
+  \]
+\end{itemize}
+Summing over $i \in [n]$ via \Cref{lem:shannon-subadd} proves the mixed-degree inequality.
+
+For every $t \in (0, 1]$, $\eta(1 - t) \le t$ gives $h_e(t) \le t(\ln(1/t) + 1)$. Applying this at $t = 2^{-(d_i - 1)}$ whenever $2 \le d_i \le w$ gives $2^{d_i - 1} h_e(2^{-(d_i - 1)}) \le (d_i - 1)\ln 2 + 1 \le (w - 1)\ln 2 + 1$, proving the general degree-$\le w$ bound. Specializing to $w = 2$ evaluates $2^1 h_e(1/2) = 2\ln 2$, giving~(i). Specializing to $w = 3$ evaluates $2^2 h_e(1/4) = 4(\frac{1}{4}\ln 4 + \frac{3}{4}\ln\frac{4}{3}) = 8\ln 2 - 3\ln 3$, and since $2\ln 2 < 8\ln 2 - 3\ln 3$ (equivalent to $3^3 = 27 < 64 = 2^6$), every coordinate with $d_i \in \{2, 3\}$ has weight at most $8\ln 2 - 3\ln 3 < 2.25$, giving~(ii).
+\end{proof}
+
 \section{Lean 4 Formalization and Reproducibility}
 
-All theorems are completely formalized in Lean~4 (\texttt{v4.33.1}) + Mathlib (\texttt{v4.33.1}) with \textbf{zero external hypotheses}, zero \texttt{sorry}, and \texttt{\#print axioms} strictly \texttt{[propext, Classical.choice, Quot.sound]}:
-\begin{itemize}[nosep]
-  \item \texttt{Standalone/GrossLSICut.lean} (\texttt{3,278} lines): \texttt{gross\_lsi\_one\_bit}, \texttt{gross\_lsi}, \texttt{gross\_lsi\_fourier}, \texttt{hypercube\_edge\_isoperimetry}, \texttt{gross\_lsi\_cut\_kl\_bound}, \texttt{gross\_lsi\_cut\_bound}, \texttt{gross\_lsi\_cut\_symm}, \texttt{gross\_lsi\_cut\_subset}, \texttt{random\_restriction\_entropy\_reduction}, \texttt{entropyDecrement\_le\_const\_mul\_negProb}.
-  \item \texttt{Standalone/UniformWidthDNFFEI.lean} (\texttt{2,860} lines): \texttt{f2\_anf\_schwartz\_zippel}, \texttt{fourierEntropy\_le\_sum\_binEntropy}, \texttt{f2\_poly\_fei\_mixed}, \texttt{f2\_poly\_fei\_deg}, \texttt{f2\_quadratic\_fei}, \texttt{f2\_cubic\_fei}, \texttt{dtree\_entropy\_le\_negDepth}, \texttt{cdt\_negDepth\_le}, \texttt{uniform\_width\_dnf\_fei}, \texttt{uniform\_width\_cnf\_fei}, \texttt{certificate\_complexity\_fei}.
-\end{itemize}
-Running \texttt{./scripts/verify.sh} performs a static audit, builds both modules, and executes \texttt{scripts/verify\_constants.py}.
+Every theorem and lemma in this paper is unconditionally formalized in Lean~4 (\texttt{v4.33.1}) + Mathlib (\texttt{v4.33.1}) across two self-contained modules (\texttt{6,138} lines total, \textbf{zero external hypotheses}, zero \texttt{sorry}, zero custom \texttt{axiom} declarations; \texttt{\#print axioms} reports only \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}), indexed in \Cref{tab:lean-index}.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Paper Result & Lean 4 Declaration & File \& Line \\
+\midrule
+\Cref{lem:gross-lsi} (1-bit Gross LSI) & \texttt{gross\_lsi\_one\_bit} & \texttt{GrossLSICut.lean:992} \\
+\Cref{lem:gross-lsi} ($n$-bit Gross LSI) & \texttt{gross\_lsi} & \texttt{GrossLSICut.lean:1238} \\
+\Cref{lem:gross-lsi} (Fourier Gross LSI) & \texttt{gross\_lsi\_fourier} & \texttt{GrossLSICut.lean:1499} \\
+\Cref{lem:edge-iso} (edge isoperimetry) & \texttt{hypercube\_edge\_isoperimetry} & \texttt{GrossLSICut.lean:1658} \\
+\Cref{prop:gross-cut}(i) (KL cut bound) & \texttt{gross\_lsi\_cut\_kl\_bound} & \texttt{GrossLSICut.lean:1998} \\
+\Cref{prop:gross-cut}(ii) (asymmetric cut) & \texttt{gross\_lsi\_cut\_bound} & \texttt{GrossLSICut.lean:2171} \\
+\Cref{prop:gross-cut}(ii) (symmetric cut) & \texttt{gross\_lsi\_cut\_symm} & \texttt{GrossLSICut.lean:2328} \\
+\Cref{thm:gross-cut}(ii) (subset cut) & \texttt{gross\_lsi\_cut\_subset} & \texttt{GrossLSICut.lean:2536} \\
+\Cref{thm:gross-cut}(iii) (random restriction) & \texttt{random\_restriction\_entropy\_reduction} & \texttt{GrossLSICut.lean:2951} \\
+\Cref{lem:1bit-negprob} (1-bit decrement) & \texttt{entropyDecrement\_le\_const\_mul\_negProb} & \texttt{GrossLSICut.lean:3182} \\
+\midrule
+\Cref{lem:shannon-subadd} (subadditivity) & \texttt{fourierEntropy\_le\_sum\_binEntropy} & \texttt{UniformWidthDNFFEI.lean:114} \\
+\Cref{lem:f2-sz} ($\F_2$ Schwartz--Zippel) & \texttt{f2\_anf\_schwartz\_zippel} & \texttt{UniformWidthDNFFEI.lean:355} \\
+\Cref{thm:f2-poly} (mixed-degree FEI) & \texttt{f2\_poly\_fei\_mixed} & \texttt{UniformWidthDNFFEI.lean:416} \\
+\Cref{thm:f2-poly} (degree-$\le w$ FEI) & \texttt{f2\_poly\_fei\_deg} & \texttt{UniformWidthDNFFEI.lean:500} \\
+\Cref{thm:f2-poly}(i) (quadratic FEI) & \texttt{f2\_quadratic\_fei} & \texttt{UniformWidthDNFFEI.lean:536} \\
+\Cref{thm:f2-poly}(ii) (cubic FEI) & \texttt{f2\_cubic\_fei} & \texttt{UniformWidthDNFFEI.lean:557} \\
+\Cref{lem:dtree-negdepth} (decision tree) & \texttt{dtree\_entropy\_le\_negDepth} & \texttt{UniformWidthDNFFEI.lean:689} \\
+\Cref{prop:cdt-negdepth} (CDT injections) & \texttt{cdt\_negDepth\_le} & \texttt{UniformWidthDNFFEI.lean:2582} \\
+\Cref{thm:uniform-dnf} (width-$\le w$ DNF) & \texttt{uniform\_width\_dnf\_fei} & \texttt{UniformWidthDNFFEI.lean:2669} \\
+\Cref{thm:uniform-dnf} (width-$\le w$ CNF) & \texttt{uniform\_width\_cnf\_fei} & \texttt{UniformWidthDNFFEI.lean:2773} \\
+\Cref{thm:uniform-dnf} ($\min(C_0, C_1) \le w$) & \texttt{certificate\_complexity\_fei} & \texttt{UniformWidthDNFFEI.lean:2797} \\
+\bottomrule
+\end{tabular}
+\caption{Exact mapping from theorems and lemmas in this paper to verified Lean~4 declarations in \texttt{Standalone/GrossLSICut.lean} (\texttt{3,278} lines) and \texttt{Standalone/UniformWidthDNFFEI.lean} (\texttt{2,860} lines).}
+\label{tab:lean-index}
+\end{table}
+
+Running \texttt{python3 scripts/verify\_constants.py} deterministically checks Gross's LSI, exact edge isoperimetry, uniform width-$w$ DNF/CNF FEI (including rare-activation $\mathrm{AND}_w$), and the $\F_2$-polynomial constants; \texttt{./scripts/verify.sh} additionally runs the static audit and Lean~4 build.
 
 \paragraph{Workflow Disclosure.}
 The proofs, Lean~4 formalizations, and companion scripts in this repository were developed more or less autonomously by Gemini Neon and Carbon in Antigravity, then verified in Lean~4 (\texttt{v4.33.1}). This paper and repository represent the author's attempt to orchestrate their presentation thoughtfully.
@@ -142,8 +568,20 @@ E.~Friedgut and G.~Kalai, \emph{Every monotone graph property has a sharp thresh
 \bibitem{Gross1975}
 L.~Gross, \emph{Logarithmic Sobolev inequalities}, Amer.\ J.\ Math.\ \textbf{97} (1975), no.~4, 1061--1083.
 
+\bibitem{Kelman2020}
+E.~Kelman, G.~Kindler, N.~Lifshitz, D.~Minzer, and M.~Safra, \emph{Towards a proof of the Fourier--Entropy Conjecture?}, Geom.\ Funct.\ Anal.\ \textbf{30} (2020), 1097--1138.
+
+\bibitem{Mergen2026}
+G.~Mergen, \emph{Sharp Fourier Entropy--Influence Inequality, Exact Equality Characterization, and Quantitative Stability for Cubic Boolean Phases}, preprint, 2026.
+
 \bibitem{ODonnell2014}
 R.~O'Donnell, \emph{Analysis of Boolean Functions}, Cambridge University Press, 2014.
+
+\bibitem{Potapov2026}
+V.~N.~Potapov, \emph{On the Fourier Entropy-Influence Conjecture for Boolean Plateaued Functions}, arXiv:2609.21563, 2026.
+
+\bibitem{WanWrightWu2014}
+A.~Wan, J.~Wright, and C.~Wu, \emph{Decision trees, protocols and the entropy-influence conjecture}, in \emph{Proceedings of the 5th Conference on Innovations in Theoretical Computer Science (ITCS '14)}, ACM, 2014, pp.~67--80; arXiv:1312.3003.
 \end{thebibliography}
 
 \end{document}

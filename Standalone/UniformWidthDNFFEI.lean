@@ -1,31 +1,31 @@
 import Standalone.GrossLSICut
 
 /-!
-# Uniform Width-`w` Signed DNF/CNF & Certificate-Complexity FEI (`Theorem R5-1`),
-  Self-Bootstrapped Unit-Propagation (`Theorem 6A-1`), and Mixed-Degree `𝔽₂`-Polynomial FEI (`Theorem 6B-0`)
+# Uniform Width-`w` Signed DNF/CNF & Certificate-Complexity FEI,
+  and Mixed-Degree `𝔽₂`-Polynomial FEI
 
 This file is 100% self-contained inside `Standalone/` (importing ONLY `Standalone.GrossLSICut`,
 zero external hypotheses, strictly standard Lean axioms `[propext, Classical.choice, Quot.sound]`).
 
 Main verified theorems:
-- **Part I — Mixed-Degree `𝔽₂`-Polynomial FEI (`fei-xhigh-parity` Theorem 6B-0):**
+- **Part I — Mixed-Degree `𝔽₂`-Polynomial FEI:**
   - `f2_anf_schwartz_zippel`: Any nonzero `𝔽₂`-polynomial `P` of degree `≤ d` satisfies `ℙ(P = 1) ≥ 2^{-d}`.
   - `fourierEntropy_le_sum_binEntropy`: Shannon subadditivity `H(f) ≤ ∑_i h_e(I_i(f))`.
   - `f2_poly_fei_mixed`: `H((-1)^P) ≤ ∑_{i : D_i(P) ≥ 2} 2^{D_i(P)-1} h_e(2^{-(D_i(P)-1)}) I_i((-1)^P)`.
   - `f2_poly_fei_deg`: `H((-1)^P) ≤ ((w - 1) log 2 + 1) I((-1)^P)` for every `deg(P) ≤ w` (`w ≥ 1`).
-  - `f2_quadratic_fei`: Sharp `H((-1)^P) ≤ (2 log 2) I((-1)^P)` for ALL `𝔽₂`-quadratics!
-  - `f2_cubic_fei`: `H((-1)^P) ≤ (8 log 2 - 3 log 3) I((-1)^P)` (`< 2.25 I`) for ALL `𝔽₂`-cubics!
+  - `f2_quadratic_fei`: Sharp `H((-1)^P) ≤ (2 log 2) I((-1)^P)` for all `𝔽₂`-quadratics.
+  - `f2_cubic_fei`: `H((-1)^P) ≤ (8 log 2 - 3 log 3) I((-1)^P)` (`< 2.25 I`) for all `𝔽₂`-cubics.
 
-- **Part II — 100% Uniform `((5/2) ⌈log₂(4w)⌉ + 17) I(f)` FEI for ALL Width-`≤ w` Signed DNFs/CNFs
-  and ALL `min(C₀(f), C₁(f)) ≤ w` (`fei-xhigh-cuts` Theorem R5-1, sharpened via `10.25 q₀`):**
-  - `dtree_entropy_le_negDepth`: Sharpened `Lemma R5-1.1`:
+- **Part II — Uniform `((5/2) ⌈log₂(4w)⌉ + 17) I(f)` FEI for All Width-`≤ w` Signed DNFs/CNFs
+  and All `min(C₀(f), C₁(f)) ≤ w`:**
+  - `dtree_entropy_le_negDepth`: Decision-tree negative-depth entropy bound:
     `H(T.eval) ≤ (6 + 4 log 2 + 4 / e) · 𝔼[1_{T(x) = -1} · depth_T(x)]` (`< 10.25 · 𝔼[...]`).
-  - `cdt_negDepth_le`: `Lemma R5-1.2` (Canonical-Path Boundary Injections `Φ₁, Φ₂, Φ₃`):
+  - `cdt_negDepth_le`: Canonical-path boundary injections `Φ₁, Φ₂, Φ₃`:
     `𝔼_{x, F ~ Bern(p)^n}[1_{f(x) = -1} · depth_{CDT(f|_{x_{Fᶜ}})}(x)] ≤ (1/2 + (1 + 2(w-1)p/(1-p)) (1+p)^{w-1}/2) p I(f)`.
-  - `uniform_width_dnf_fei` & `uniform_width_cnf_fei`: For EVERY `n, w ≥ 1` and EVERY width-`≤ w`
+  - `uniform_width_dnf_fei` & `uniform_width_cnf_fei`: For every `n, w ≥ 1` and every width-`≤ w`
     signed DNF or CNF `f` (zero overlap, occurrence, size, monotonicity, or `I(f)` lower-bound assumptions):
-    `H(f) ≤ ((5 / 2) * Nat.clog 2 (4 * w) + 17) * I(f) ≤ ((5 / 2) * Nat.clog 2 (4 * w) + 30) * I(f)`.
-  - `certificate_complexity_fei`: For EVERY Boolean `f : Cube n → ℝ` with `C₀(f) ≤ w` or `C₁(f) ≤ w`:
+    `H(f) ≤ ((5 / 2) * Nat.clog 2 (4 * w) + 17) * I(f)`.
+  - `certificate_complexity_fei`: For every Boolean `f : Cube n → ℝ` with `C₀(f) ≤ w` or `C₁(f) ≤ w`:
     `H(f) ≤ ((5 / 2) * Nat.clog 2 (4 * w) + 17) * I(f)`.
 -/
 
@@ -34,7 +34,7 @@ open Finset Standalone.GrossLSICut
 
 namespace Standalone.UniformWidthDNFFEI
 
-/-! ## Part I: Mixed-Degree `𝔽₂`-Polynomial FEI (`fei-xhigh-parity` Theorem 6B-0) -/
+/-! ## Part I: Mixed-Degree `𝔽₂`-Polynomial FEI -/
 
 /-- Binary Shannon entropy `h_e(t) = η(t) + η(1 - t)` (in nats). -/
 noncomputable def binEntropy (t : ℝ) : ℝ :=
@@ -349,7 +349,7 @@ lemma influence_anfSign {n : ℕ} (P : Finset (Finset (Fin n))) (i : Fin n) :
   · simp; try norm_num
   · rw [h11]; simp [h01]
 
-/-- **10-Line `𝔽₂` Schwartz–Zippel Lemma (Zero Dimension Casts)**:
+/-- **`𝔽₂` Schwartz–Zippel Lemma (ANF Form)**:
     Every nonempty ANF `P : Finset (Finset (Fin n))` of degree `≤ d` evaluates to `1` on
     at least a `2^{-d}` fraction of `Cube n`. -/
 theorem f2_anf_schwartz_zippel {n : ℕ} :
@@ -410,7 +410,7 @@ theorem f2_anf_schwartz_zippel {n : ℕ} :
           pow_le_pow_of_le_one (by norm_num) (by norm_num) (Nat.zero_le _)
         exact hpow.trans h0
 
-/-- **Mixed-Degree `𝔽₂`-Polynomial FEI (`fei-xhigh-parity` Theorem 6B-0, exact mixed form)**:
+/-- **Mixed-Degree `𝔽₂`-Polynomial FEI (exact mixed form)**:
     For every `𝔽₂`-polynomial `P` (`f = (-1)^P`),
     `H(f) ≤ ∑_{i : D_i(P) ≥ 2} 2^{D_i(P) - 1} h_e(2^{-(D_i(P) - 1)}) I_i(f)`. -/
 theorem f2_poly_fei_mixed {n : ℕ} (P : Finset (Finset (Fin n))) :
@@ -494,7 +494,7 @@ theorem f2_poly_fei_mixed {n : ℕ} (P : Finset (Finset (Fin n))) :
         simp_rw [this]; simp [expect_const]
       rw [hI1, binEntropy_one]
 
-/-- **Degree-`≤ w` `𝔽₂`-Polynomial FEI (`fei-xhigh-parity` Theorem 6B-0)**:
+/-- **Degree-`≤ w` `𝔽₂`-Polynomial FEI**:
     For every `w ≥ 1` and every `𝔽₂`-polynomial `P` of degree `≤ w`:
     `H((-1)^P) ≤ ((w - 1) * log 2 + 1) * I((-1)^P)`. -/
 theorem f2_poly_fei_deg {n w : ℕ} (hw : 1 ≤ w) (P : Finset (Finset (Fin n)))
@@ -531,8 +531,8 @@ theorem f2_poly_fei_deg {n w : ℕ} (hw : 1 ≤ w) (P : Finset (Finset (Fin n)))
   · rw [if_neg hdi2]
     exact mul_nonneg (by positivity) (influence_nonneg _ _)
 
-/-- **Sharp `𝔽₂`-Quadratic FEI (`Theorem 6B-0` at `w = 2`)**:
-    For EVERY `𝔽₂`-quadratic `P`, `H((-1)^P) ≤ (2 * log 2) * I((-1)^P)` (exact sharp constant!). -/
+/-- **Sharp `𝔽₂`-Quadratic FEI (`w = 2`)**:
+    For every `𝔽₂`-quadratic `P`, `H((-1)^P) ≤ (2 * log 2) * I((-1)^P)`. -/
 theorem f2_quadratic_fei {n : ℕ} (P : Finset (Finset (Fin n))) (hdeg : ∀ M ∈ P, M.card ≤ 2) :
     fourierEntropy (anfSign P) ≤ (2 * Real.log 2) * totalInfluence (anfSign P) := by
   refine (f2_poly_fei_mixed P).trans ?_
@@ -552,8 +552,8 @@ theorem f2_quadratic_fei {n : ℕ} (P : Finset (Finset (Fin n))) (hdeg : ∀ M �
   · rw [if_neg hdi2]
     exact mul_nonneg (mul_nonneg (by norm_num) (Real.log_nonneg (by norm_num))) (influence_nonneg _ _)
 
-/-- **Sharp-Region `𝔽₂`-Cubic FEI (`Theorem 6B-0` at `w = 3`)**:
-    For EVERY `𝔽₂`-cubic `P`, `H((-1)^P) ≤ (8 * log 2 - 3 * log 3) * I((-1)^P)` (`< 2.25 I`). -/
+/-- **Elementary `𝔽₂`-Cubic FEI (`w = 3`)**:
+    For every `𝔽₂`-cubic `P`, `H((-1)^P) ≤ (8 * log 2 - 3 * log 3) * I((-1)^P)` (`< 2.25 I`). -/
 theorem f2_cubic_fei {n : ℕ} (P : Finset (Finset (Fin n))) (hdeg : ∀ M ∈ P, M.card ≤ 3) :
     fourierEntropy (anfSign P) ≤ (8 * Real.log 2 - 3 * Real.log 3) * totalInfluence (anfSign P) := by
   refine (f2_poly_fei_mixed P).trans ?_
@@ -596,7 +596,7 @@ theorem f2_cubic_fei {n : ℕ} (P : Finset (Finset (Fin n))) (hdeg : ∀ M ∈ P
     exact mul_nonneg hconst_pos (influence_nonneg _ _)
 
 /-! ## Part II: Uniform `((5/2) ⌈log₂(4w)⌉ + 17) I(f)` FEI for Width-`≤ w` Signed DNFs/CNFs
-     and `min(C₀(f), C₁(f)) ≤ w` (`fei-xhigh-cuts` Theorem R5-1) -/
+     and `min(C₀(f), C₁(f)) ≤ w` -/
 
 /-- Binary decision tree on `Cube n`. -/
 inductive DTree (n : ℕ) where
@@ -683,7 +683,7 @@ lemma fourierEntropy_restrictBit_of_indep {n : ℕ} (i : Fin (n + 1)) (b : Bool)
   refine (sum_congr rfl fun S _ => ?_).symm
   rw [hcoeff_mem S, hcoeff_not S]; simp [eta]
 
-/-- **Sharpened On-Path Decision-Tree Entropy Bound (Sharpened `Lemma R5-1.1`)**:
+/-- **On-Path Decision-Tree Entropy Bound**:
     For every valid decision tree `T` on `Cube n`:
     `H(T.eval) ≤ (6 + 4 log 2 + 4 / e) * 𝔼_x[1_{T(x) = -1} · depth_T(x)]` (`< 10.25 · 𝔼[...]`). -/
 theorem dtree_entropy_le_negDepth {n : ℕ} {fixed : Finset (Fin n)} {T : DTree n}
@@ -2575,7 +2575,7 @@ lemma cdt_extra_depth_le {n w : ℕ} (C : List (SignedClause n))
           expect (fun x => ((1 - f x) / 2) * ((cdtStages C F x).length : ℝ))) := by ring
   linarith
 
-/-- **Canonical-Path Boundary Injection (`fei-xhigh-cuts` Lemma R5-1.2)**:
+/-- **Canonical-Path Boundary Injection Bound**:
     For every width-`≤ w` signed DNF `C` (`w ≥ 1`) and `p ∈ [0, 1)`:
     `∑ F, probAlive p F * 𝔼_x[1_{f(x) = -1} · depth_{CDT(f|_{x_{Fᶜ}})}(x)]`
     `≤ (1/2 + (1 + 2 (w - 1) p / (1 - p)) * (1 + p)^{w - 1} / 2) * p * I(f)`. -/
@@ -2662,9 +2662,9 @@ lemma expect_cdt_negDepth_blend {n : ℕ} (C : List (SignedClause n)) (F : Finse
   simp_rw [hpt]
   exact expect_blend_eq F (fun w => ((1 - dnfEval C w) / 2) * ((cdt C F w).depth w : ℝ))
 
-/-- **100% Uniform Width-`≤ w` Signed DNF FEI (`fei-xhigh-cuts` Theorem R5-1, sharpened to `+ 17`)**:
-    For **every** `n : ℕ`, **every** `w ≥ 1`, and **every** width-`≤ w` signed DNF `C`
-    (arbitrary overlaps, clause count, occurrences, monotonicity, and `I(f) > 0` — zero external hypotheses!):
+/-- **Uniform Width-`≤ w` Signed DNF FEI**:
+    For every `n : ℕ`, every `w ≥ 1`, and every width-`≤ w` signed DNF `C`
+    (arbitrary overlaps, clause count, occurrences, monotonicity, and `I(f)` — zero external hypotheses):
     `H(dnfEval C) ≤ ((5 / 2) * Nat.clog 2 (4 * w) + 17) * I(dnfEval C)`. -/
 theorem uniform_width_dnf_fei {n w : ℕ} (hw : 1 ≤ w) (C : List (SignedClause n))
     (hwidth : ∀ c ∈ C, c.vars.card ≤ w) :
@@ -2683,9 +2683,9 @@ theorem uniform_width_dnf_fei {n w : ℕ} (hw : 1 ≤ w) (C : List (SignedClause
     have : 1 / (4 * (w : ℝ)) ≤ 1 / 4 := one_div_le_one_div_of_le (by norm_num) (by linarith)
     exact hp_le_inv4w.trans this
   have hp_lt_one : p < 1 := by linarith
-  -- Step 1: Random-Restriction Entropy Reduction (Theorem R4-1)
+  -- Step 1: Random-Restriction Entropy Reduction
   have hr41 := random_restriction_entropy_reduction (isBoolean_dnfEval C) L
-  -- Step 2: Bound randomRestrictionEntropy p (dnfEval C) via sharpened Lemma R5-1.1 + Lemma R5-1.2
+  -- Step 2: Bound randomRestrictionEntropy p (dnfEval C) via dtree_entropy_le_negDepth + cdt_negDepth_le
   set C₁ := 6 + 4 * Real.log 2 + 4 / Real.exp 1
   have hC₁_nn : 0 ≤ C₁ := by
     have hlog2 : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
@@ -2708,7 +2708,7 @@ theorem uniform_width_dnf_fei {n w : ℕ} (hw : 1 ≤ w) (C : List (SignedClause
     have hmul := mul_le_mul_of_nonneg_left h1 (probAlive_nonneg hp_pos.le hp_lt_one.le F)
     linarith
   have hdep_le := cdt_negDepth_le hw C hwidth hp_pos.le hp_lt_one
-  -- Step 3: Clean elementary numeric bounds on C₁ and Lemma R5-1.2's bracket
+  -- Step 3: Clean elementary numeric bounds on C₁ and the canonical-path bracket
   -- (1 + p)^(w - 1) ≤ exp(1/4) ≤ 4/3, 2(w-1)p/(1-p) ≤ 2/3 ⇒ bracket ≤ 29/18
   have hwp : ((w - 1 : ℕ) : ℝ) * p ≤ 1 / 4 := by
     have hw_cast : ((w - 1 : ℕ) : ℝ) ≤ (w : ℝ) := by exact_mod_cast Nat.sub_le w 1
@@ -2768,7 +2768,7 @@ theorem uniform_width_dnf_fei {n w : ℕ} (hw : 1 ≤ w) (C : List (SignedClause
     exact hmul.trans (mul_le_mul_of_nonneg_right h17 (totalInfluence_nonneg _))
   linarith
 
-/-- **Corollary (`Theorem R5-1` for Signed CNFs)**:
+/-- **Corollary (Uniform Width-`≤ w` Signed CNF FEI)**:
     Every width-`≤ w` signed CNF `-dnfEval C` satisfies the exact same uniform bound. -/
 theorem uniform_width_cnf_fei {n w : ℕ} (hw : 1 ≤ w) (C : List (SignedClause n))
     (hwidth : ∀ c ∈ C, c.vars.card ≤ w) :
@@ -2791,9 +2791,9 @@ def HasCertBound {n : ℕ} (f : Cube n → ℝ) (b : ℝ) (w : ℕ) : Prop :=
   ∀ x : Cube n, f x = b →
     ∃ U : Finset (Fin n), U.card ≤ w ∧ ∀ y : Cube n, (∀ i ∈ U, y i = x i) → f y = b
 
-/-- **General Certificate-Complexity FEI (`fei-xhigh-cuts` Theorem R5-1)**:
-    For EVERY Boolean `f : Cube n → ℝ` with `min(C₀(f), C₁(f)) ≤ w` (`w ≥ 1`),
-    `H(f) ≤ ((5 / 2) * Nat.clog 2 (4 * w) + 17) * I(f)` (hence `≤ ((5 / 2) * Nat.clog 2 (4 * w) + 30) * I(f)`). -/
+/-- **General Certificate-Complexity FEI**:
+    For every Boolean `f : Cube n → ℝ` with `min(C₀(f), C₁(f)) ≤ w` (`w ≥ 1`),
+    `H(f) ≤ ((5 / 2) * Nat.clog 2 (4 * w) + 17) * I(f)`. -/
 theorem certificate_complexity_fei {n w : ℕ} (hw : 1 ≤ w) {f : Cube n → ℝ} (hf : IsBoolean f)
     (hcert : HasCertBound f 1 w ∨ HasCertBound f (-1) w) :
     fourierEntropy f ≤
